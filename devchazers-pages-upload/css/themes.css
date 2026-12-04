@@ -1,0 +1,111 @@
+/* ============================================================================
+   DevChazers — THEMES
+   ----------------------------------------------------------------------------
+   Default (no data-theme / data-theme="neon")  = the original purple + cyan look
+                                                   (css/site.css + css/theme.css)
+   data-theme="bw"                              = Black & White (DevChazers logo)
+   data-theme="custom"                          = a theme created in Admin → Themes
+                                                   (colours are injected by js/theme-loader.js)
+   Both "bw" and "custom" share ONE override block driven by CSS variables, so
+   adding a new theme never needs new CSS.
+   ========================================================================== */
+
+/* ---- logo images: hidden unless a logo theme is active ---- */
+.logo-img,.hero-logo,#intro .bwlogo{display:none}
+
+/* ---- Black & White palette ---- */
+html[data-theme="bw"]{
+  --bg:#000;--bg-rgb:0,0,0;--bg2:#0d0d0d;--card:#0c0c0c;--bd:#2a2a2a;--tx:#f5f5f5;--mut:#a3a3a3;
+  --g:#fff;--a:#fff;--primary:#fff;--accent:#fff;--pink:#d4d4d4;--on:#000;
+  --grad:linear-gradient(135deg,#ffffff,#8f8f8f);
+  --glow:rgba(255,255,255,.10);--soft:rgba(255,255,255,.08);--dot:rgba(255,255,255,.75);--line-rgb:255,255,255;
+}
+
+/* ---- shared override block (bw + custom) ---- */
+html[data-theme="bw"] body,html[data-theme="custom"] body{
+  background:radial-gradient(900px 500px at 85% -10%,var(--glow),transparent 60%),radial-gradient(700px 500px at -10% 35%,var(--soft),transparent 60%),var(--bg);
+  background-attachment:fixed;color:var(--tx)}
+html[data-theme="bw"] header.s,html[data-theme="custom"] header.s{background:rgba(var(--bg-rgb),.9);box-shadow:0 2px 20px rgba(0,0,0,.55)}
+html[data-theme="bw"] nav a:hover,html[data-theme="custom"] nav a:hover{color:var(--a)}
+@media(max-width:760px){
+  html[data-theme="bw"] nav,html[data-theme="custom"] nav{background:rgba(var(--bg-rgb),.97)}
+}
+html[data-theme="bw"] .logo b span,html[data-theme="custom"] .logo b span{color:var(--a)}
+
+/* buttons */
+html[data-theme="bw"] .pill,html[data-theme="custom"] .pill{border:1px solid var(--a);color:var(--tx);background:transparent}
+html[data-theme="bw"] .pill:hover,html[data-theme="custom"] .pill:hover{background:var(--a);color:var(--on)}
+html[data-theme="bw"] .pill.w,html[data-theme="custom"] .pill.w{background:var(--grad);border-color:transparent;color:var(--on);box-shadow:0 0 26px var(--glow)}
+html[data-theme="bw"] .pill.w:hover,html[data-theme="custom"] .pill.w:hover{background:var(--grad);color:var(--on);box-shadow:0 0 40px var(--soft);filter:brightness(1.1)}
+html[data-theme="bw"] .pill.dis,html[data-theme="custom"] .pill.dis{border-color:var(--bd);box-shadow:none;color:var(--mut)}
+html[data-theme="bw"] .pill.coffee,html[data-theme="custom"] .pill.coffee{background:#ffdd00;color:#111;border-color:#ffdd00}
+html[data-theme="bw"] .play,html[data-theme="custom"] .play{border-color:var(--a);background:transparent;color:var(--tx)}
+html[data-theme="bw"] .play:hover,html[data-theme="custom"] .play:hover{background:var(--a);color:var(--on)}
+
+/* hero */
+html[data-theme="bw"] .hero,html[data-theme="custom"] .hero{
+  border-color:var(--bd);
+  background:radial-gradient(circle at 20% 20%,var(--glow),transparent 50%),radial-gradient(circle at 80% 80%,var(--soft),transparent 50%),var(--bg)}
+html[data-theme="bw"] .htag,html[data-theme="custom"] .htag{border-color:var(--a);color:var(--a)}
+html[data-theme="bw"] .hero p,html[data-theme="custom"] .hero p{color:var(--mut)}
+html[data-theme="bw"] .hero-logo,html[data-theme="custom"][data-logo="1"] .hero-logo{display:block;width:min(260px,58vw);height:auto;margin:0 auto 22px;filter:drop-shadow(0 0 28px rgba(255,255,255,.18))}
+
+/* titles / stats */
+html[data-theme="bw"] .hero h1 span,html[data-theme="bw"] h2.t span,
+html[data-theme="custom"] .hero h1 span,html[data-theme="custom"] h2.t span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="bw"] .stats b,html[data-theme="custom"] .stats b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="bw"] .strip,html[data-theme="custom"] .strip{border-color:var(--bd)}
+html[data-theme="bw"] .strip:hover,html[data-theme="custom"] .strip:hover{box-shadow:0 0 40px var(--glow)}
+
+/* cards */
+html[data-theme="bw"] .gcard,html[data-theme="bw"] .nc,html[data-theme="custom"] .gcard,html[data-theme="custom"] .nc{background:var(--card);border-color:var(--bd)}
+html[data-theme="bw"] .gcard:hover,html[data-theme="custom"] .gcard:hover{border-color:var(--a);box-shadow:0 15px 40px var(--glow)}
+html[data-theme="bw"] .gt .tag,html[data-theme="custom"] .gt .tag{background:var(--soft);color:var(--a)}
+html[data-theme="bw"] .gico.ph,html[data-theme="custom"] .gico.ph{background:var(--grad);color:var(--on)}
+html[data-theme="bw"] .st.ok,html[data-theme="custom"] .st.ok{color:var(--a)}
+html[data-theme="bw"] .nc,html[data-theme="custom"] .nc{border-top:3px solid var(--a)}
+html[data-theme="bw"] .nc:hover,html[data-theme="custom"] .nc:hover{border-color:var(--bd);border-top-color:var(--a);box-shadow:0 12px 30px var(--glow)}
+html[data-theme="bw"] .nc .im,html[data-theme="custom"] .nc .im{background:linear-gradient(135deg,var(--soft),var(--glow))}
+html[data-theme="bw"] .nc .tag,html[data-theme="custom"] .nc .tag{background:var(--soft);color:var(--a)}
+html[data-theme="bw"] .sup,html[data-theme="custom"] .sup{border:1px solid var(--bd);background:linear-gradient(135deg,var(--soft),var(--glow))}
+html[data-theme="bw"] .sheet,html[data-theme="custom"] .sheet{background:var(--card)}
+
+/* forms */
+html[data-theme="bw"] input:not(.admin-key),html[data-theme="bw"] textarea,html[data-theme="bw"] select,
+html[data-theme="custom"] input:not(.admin-key),html[data-theme="custom"] textarea,html[data-theme="custom"] select{background:var(--bg);border-color:var(--bd);color:var(--tx)}
+html[data-theme="bw"] input:not(.admin-key):focus,html[data-theme="bw"] textarea:focus,html[data-theme="bw"] select:focus,
+html[data-theme="custom"] input:not(.admin-key):focus,html[data-theme="custom"] textarea:focus,html[data-theme="custom"] select:focus{border-color:var(--a);box-shadow:0 0 10px var(--glow)}
+html[data-theme="bw"] a:focus-visible,html[data-theme="bw"] button:focus-visible,
+html[data-theme="custom"] a:focus-visible,html[data-theme="custom"] button:focus-visible{outline-color:var(--a)}
+
+/* footer */
+html[data-theme="bw"] footer,html[data-theme="custom"] footer{background:rgba(var(--bg-rgb),1);border-top-color:var(--bd)}
+html[data-theme="bw"] .wm,html[data-theme="custom"] .wm{color:var(--soft)}
+html[data-theme="bw"] footer a:hover,html[data-theme="custom"] footer a:hover{color:var(--a)}
+
+/* logo swap: image replaces the icon+text logo (bw always, custom when it has a logo) */
+html[data-theme="bw"] .logo svg,html[data-theme="bw"] header .logo b{display:none}
+html[data-theme="bw"] header .logo-img{display:block;height:54px;width:auto}
+html[data-theme="bw"] footer .logo b{display:none}
+html[data-theme="bw"] footer .logo-img{display:block;height:84px;width:auto}
+html[data-theme="custom"][data-logo="1"] .logo svg,html[data-theme="custom"][data-logo="1"] header .logo b,html[data-theme="custom"][data-logo="1"] footer .logo b{display:none}
+html[data-theme="custom"][data-logo="1"] header .logo-img{display:block;height:54px;width:auto}
+html[data-theme="custom"][data-logo="1"] footer .logo-img{display:block;height:84px;width:auto}
+html[data-theme="bw"] .logo{gap:0}
+
+/* intro screen */
+html[data-theme="bw"] #intro,html[data-theme="custom"] #intro{background:var(--bg)}
+html[data-theme="bw"] #intro .glow{background:radial-gradient(circle,rgba(255,255,255,.12),transparent 65%)}
+html[data-theme="bw"] #intro .ic,html[data-theme="bw"] #intro .word,html[data-theme="bw"] #intro .tag{display:none}
+html[data-theme="bw"] #intro .bwlogo{display:block;position:relative;width:min(340px,70vw);height:auto;opacity:0;transform:scale(.88);animation:bwIn .9s .35s cubic-bezier(.2,.9,.2,1) forwards}
+html[data-theme="bw"] #intro .bar,html[data-theme="custom"] #intro .bar{background:var(--grad)}
+html[data-theme="custom"] #intro .glow{background:radial-gradient(circle,var(--glow),transparent 65%)}
+html[data-theme="custom"][data-logo="1"] #intro .ic,html[data-theme="custom"][data-logo="1"] #intro .word,html[data-theme="custom"][data-logo="1"] #intro .tag{display:none}
+html[data-theme="custom"][data-logo="1"] #intro .bwlogo{display:block;position:relative;width:min(340px,70vw);height:auto;opacity:0;transform:scale(.88);animation:bwIn .9s .35s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes bwIn{to{opacity:1;transform:none}}
+
+/* purely decorative neon elements → monochrome in B&W */
+html[data-theme="bw"] .galaxy,html[data-theme="bw"] .hero .cube,html[data-theme="bw"] .hero .beam{filter:grayscale(1) contrast(1.1)}
+html[data-theme="bw"] .gimg::after{background:linear-gradient(to top,var(--card),transparent 55%)}
+html[data-theme="bw"] .back,html[data-theme="bw"] #cms_page .cms-body a{color:var(--a)}
+html[data-theme="bw"] #intro canvas{filter:grayscale(1)}
