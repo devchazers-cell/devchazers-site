@@ -1,0 +1,10 @@
+-- OPTIONAL, DESTRUCTIVE CLEANUP — run only after the new Cloudflare secret has
+-- been added and tested successfully, and after explicit approval.
+-- This deletes the old encrypted AI-key row from public.hq_ai_keys.
+-- It does NOT alter any Cloudflare secret or provider/model metadata.
+-- Preview first:
+--   select id, provider, model, key_hint, updated_at
+--   from public.hq_ai_keys where id = 'ai';
+-- Then, only when approved, run:
+--   delete from public.hq_ai_keys where id = 'ai';
+-- Do not select/export key_enc or paste credential data into chat.

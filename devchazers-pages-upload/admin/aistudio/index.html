@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>AI Studio · DevChazers</title><link rel="icon" href="../../logo/devchazers-brand-favicon.png" type="image/png">
+<link rel="stylesheet" href="aistudio.css?v=20261218-01">
+</head>
+<body>
+<div id="authGate" class="auth-gate"><div class="auth-card"><img src="../../logo/devchazers-logo-horizontal.svg" alt="DevChazers"><h1>Checking admin access…</h1><p>AI Studio uses your existing admin sign-in.</p><span class="spinner"></span></div></div>
+<div id="studio" class="studio" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><img src="../../logo/devchazers-icon-transparent.svg" alt=""><div><b>DevChazers</b><small>AI STUDIO</small></div><button id="closeSide" class="icon-btn mobile-only" aria-label="Close sidebar">×</button></div>
+    <button id="newChat" class="new-chat"><span>＋</span> New chat</button>
+    <nav class="main-nav" aria-label="AI Studio sections">
+      <button class="nav-item active" data-view="chat"><span>◉</span> Chat</button>
+      <button class="nav-item" data-view="briefing"><span>▤</span> Daily briefing</button>
+      <button class="nav-item" data-view="budget"><span>◷</span> Usage & budget</button>
+      <button class="nav-item" data-view="connections"><span>⌘</span> Connections <i id="connectionDot" class="nav-dot"></i></button>
+    </nav>
+    <div class="history-head"><span>Recent conversations</span><button id="clearHistory" class="text-btn" title="Clear this browser's history">Clear</button></div>
+    <div id="conversationList" class="conversation-list"><div class="side-empty">Your chats on this device will appear here.</div></div>
+    <div class="side-bottom"><a href="/admin/" class="back-admin"><span>↗</span> Main admin panel</a><button id="signOut" class="side-signout">Sign out</button></div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <button id="openSide" class="icon-btn mobile-only" aria-label="Open sidebar">☰</button>
+      <div class="top-title"><b id="viewTitle">AI Studio</b><span id="adminEmail"></span></div>
+      <div class="top-actions"><span id="aiState" class="connection-pill pending"><i></i><span>Checking AI…</span></span><button id="settingsBtn" class="settings-btn">⚙ <span>Connections</span></button></div>
+    </header>
+
+    <section id="view-chat" class="view active">
+      <div id="chatScroll" class="chat-scroll">
+        <div id="welcome" class="welcome">
+          <div class="welcome-mark">✳</div><p class="eyebrow">YOUR STUDIO, IN ONE CONVERSATION</p><h1>What are we working on?</h1>
+          <p class="welcome-copy">Ask about your connected studio data, plan marketing, or manage work. AI Studio only reports live data when a connected tool actually returns it.</p>
+          <div class="prompt-grid">
+            <button class="prompt-card" data-prompt="Prepare today's studio briefing from connected Play and AdMob data. Clearly call out anything unavailable."><b>Today's studio briefing</b><span>Use connected data and show what is missing</span></button>
+            <button class="prompt-card" data-prompt="Show my AdMob estimated earnings and impressions for today. State the date range, currency, and freshness."><b>AdMob performance</b><span>Estimated earnings, impressions, and date range</span></button>
+            <button class="prompt-card" data-prompt="Check Google Play crash and ANR rates for the latest available completed days. Do not substitute downloads for these metrics."><b>Play health</b><span>Actual crash and ANR metrics, if connected</span></button>
+            <button class="prompt-card" data-prompt="What should we do for marketing today? First inspect available actual game performance data. Separate evidence from suggestions."><b>Marketing strategist</b><span>Ground recommendations in data we really have</span></button>
+          </div>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+      </div>
+      <section id="activity" class="activity" hidden aria-live="polite">
+        <div class="activity-head"><div><span class="activity-icon">◌</span><div><b id="activityTitle">Working on your request</b><small id="activitySub">Live status from the server</small></div></div><button id="cancelTask" class="cancel-btn">Stop waiting</button></div>
+        <ol id="activitySteps" class="activity-steps"></ol><p id="activityNote" class="activity-note"></p>
+      </section>
+      <form id="composer" class="composer">
+        <textarea id="messageInput" rows="1" maxlength="2000" placeholder="Message your studio manager…" aria-label="Message your studio manager"></textarea>
+        <div class="composer-foot"><div class="model-picker"><span class="model-glyph">✳</span><select id="modelPicker" aria-label="AI provider and model"><option>Checking connected model…</option></select><button type="button" id="modelRefresh" class="refresh-model" title="Refresh connection">↻</button></div><span class="composer-hint">Enter to send · Shift+Enter for a new line</span><button id="sendBtn" class="send-btn" type="submit" aria-label="Send message">↑</button></div>
+      </form>
+      <p class="privacy-note">Studio data is fetched only through protected server tools. Never paste passwords, API keys, or private credentials into chat.</p>
+    </section>
+
+    <section id="view-briefing" class="view data-view">
+      <div class="page-intro"><span class="eyebrow">STUDIO OPERATIONS</span><h1>Daily briefing</h1><p>Live report from configured APIs. Missing connections and unsupported metrics stay clearly marked.</p><div class="briefing-actions"><label class="range-picker">AdMob range <select id="briefingPeriod"><option value="today">Today</option><option value="7d">Last 7 days</option><option value="month">This month</option></select></label><button id="refreshBriefing" class="primary-btn">↻ Refresh briefing</button><button id="askStrategist" class="secondary-btn">Ask AI for priorities &amp; marketing</button></div></div>
+      <div id="briefingMeta" class="data-meta">No report loaded yet.</div><div id="briefingCards" class="report-grid"><div class="empty-card">Refresh to fetch the latest available report.</div></div>
+      <div class="report-disclaimer">Download/acquisition totals are not available through the Play metrics currently connected here. AdMob amounts are estimated, not finalized payout.</div>
+    </section>
+
+    <section id="view-budget" class="view data-view">
+      <div class="page-intro"><span class="eyebrow">NO GUESSES. SOURCE-LABELED NUMBERS.</span><h1>Usage &amp; budget</h1><p>AI token counts come from recorded provider responses. Other service usage, credits, budgets and renewals are manual unless a verified API is later added.</p></div>
+      <div id="budgetSummary" class="report-grid"><div class="empty-card">Loading recorded usage…</div></div>
+      <div class="section-head"><div><h2>Manual records</h2><p>Track Codex, Tripo, Firebase/Firestore, provider balances, invoices, monthly limits and renewal dates.</p></div><button id="addBudgetRecord" class="primary-btn">＋ Add record</button></div>
+      <div id="manualRecords" class="records-list"></div>
+      <form id="budgetForm" class="budget-form" hidden>
+        <div class="form-top"><h3>Add manual record</h3><button type="button" id="closeBudgetForm" class="icon-btn">×</button></div>
+        <div class="form-grid"><label>Service<input name="service" list="serviceOptions" placeholder="e.g. Tripo, Firebase" required maxlength="60"><datalist id="serviceOptions"><option>Groq</option><option>xAI Grok</option><option>Google Gemini</option><option>Codex</option><option>Tripo</option><option>Firebase / Firestore</option></datalist></label>
+        <label>Record type<select name="record_type"><option value="cost">Cost paid / billed</option><option value="usage">Usage or remaining credits</option><option value="budget">Budget limit</option><option value="renewal">Renewal</option></select></label>
+        <label>Quantity / credits<input name="quantity" type="number" min="0" step="any" placeholder="Leave blank if unknown"></label><label>Unit<input name="unit" maxlength="40" placeholder="tokens, credits, GB, requests"></label>
+        <label>Amount<input name="amount" type="number" min="0" step="0.01" placeholder="Leave blank if unknown"></label><label>Currency<select name="currency"><option>USD</option><option>PKR</option><option>EUR</option><option>GBP</option></select></label>
+        <label>Period start<input name="period_start" type="date"></label><label>Period end<input name="period_end" type="date"></label><label>Renewal date<input name="renewal_date" type="date"></label><label class="wide">Notes<textarea name="notes" maxlength="500" rows="2" placeholder="Invoice reference, manually observed balance, or source…"></textarea></label></div>
+        <p class="form-source-note">Saved as <b>manual</b>. Blank quantities and amounts remain unknown; no conversion or estimates are added.</p><p id="budgetError" class="error-text"></p><div class="form-actions"><button type="button" id="cancelBudget" class="secondary-btn">Cancel</button><button class="primary-btn" type="submit">Save record</button></div>
+      </form>
+    </section>
+
+    <section id="view-connections" class="view data-view">
+      <div class="page-intro"><span class="eyebrow">SERVER-SIDE CREDENTIALS ONLY</span><h1>Connection center</h1><p>Connect with Cloudflare environment secrets, then test each provider from here. Secret values are never typed into or returned to this browser.</p></div>
+      <div class="connection-warning"><b>Security:</b> add credentials in Cloudflare Pages → Settings → Environment variables → Secrets, then redeploy. Do not paste secrets into this page or chat.</div>
+      <div class="ai-provider-box"><div><h2>AI model</h2><p>Provider keys stay in Cloudflare. Test a provider, choose one of its live-listed models, then Save &amp; Use.</p></div><div class="provider-controls"><label>Provider<select id="aiProvider"><option value="gemini">Google Gemini</option><option value="xai">xAI Grok</option><option value="groq">Groq</option></select></label><label>Model<select id="aiModel"><option value="">Test provider to load available models</option></select></label><div class="provider-buttons"><button id="testAI" class="secondary-btn" type="button">Test Connection</button><button id="saveAI" class="primary-btn" type="button" disabled>Save &amp; Use</button><button id="disconnectAI" class="secondary-btn danger-btn" type="button">Disconnect</button></div></div><p id="aiProviderMessage" class="form-source-note"></p></div>
+      <div id="connectionCards" class="connection-grid"><div class="empty-card">Checking server configuration…</div></div>
+      <div class="setup-notes"><h2>Setup checklist</h2><ol><li><b>Gemini / Grok / Groq:</b> set provider secret in Cloudflare, then use the provider selector below the chat to live-test and save selection.</li><li><b>Google Play:</b> enable Play Developer Reporting API, create a least-privilege service account, grant Play Console access, then set <code>GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL</code>, <code>GOOGLE_PLAY_PRIVATE_KEY</code>, and <code>GOOGLE_PLAY_PACKAGE_NAME</code>.</li><li><b>AdMob:</b> create OAuth client credentials with the AdMob read/report scope, authorize the account and store <code>ADMOB_CLIENT_ID</code>, <code>ADMOB_CLIENT_SECRET</code>, <code>ADMOB_REFRESH_TOKEN</code>, and <code>ADMOB_ACCOUNT_ID</code>.</li><li><b>Supabase / Cloudflare:</b> current app data APIs are protected by admin authorization. Additional account-level provider APIs are not enabled until separately configured.</li></ol><p>Never expose service-role keys, private keys, refresh tokens, or API secrets in frontend code.</p></div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script>window.DC_ROOT='../../';</script>
+<script src="../../js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../../js/data-service.js"></script>
+<script src="aistudio.js?v=20261218-01"></script>
+</body></html>
