@@ -89,3 +89,9 @@ test('the server sends finished pages and still answers when the database is dow
 test('a database problem is never reported to Google as a missing page', () => {
   for (const p of ['/games/any-game', '/news/any-story', '/any-page']) assert.equal(render(route(p), EMPTY).status, 503, p);
 });
+
+test('the security rule lets the Cloudflare visitor counter work', async () => {
+  const [csp] = await withFetch(() => J([]), async () => (await visit('/studio')).headers.get('content-security-policy'));
+  assert.match(csp, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+  assert.match(csp, /connect-src [^;]*https:\/\/cloudflareinsights\.com/);
+});

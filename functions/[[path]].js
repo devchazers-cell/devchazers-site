@@ -10,7 +10,7 @@ const HEADERS = {
   'x-frame-options': 'SAMEORIGIN',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-  'content-security-policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' ${SUPABASE.url}; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-ancestors 'self'`
+  'content-security-policy': `default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' ${SUPABASE.url} https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-ancestors 'self'`
 };
 const PUBLIC_KEYS = /^(hq_(banner|popup|maintenance)_|hq_download_counter$)/;
 
