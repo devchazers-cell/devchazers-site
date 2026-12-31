@@ -2,11 +2,11 @@
    Exchanges the authorization code for tokens, reads the account profile and
    stores everything encrypted (AES-GCM, key = HQ_TOKEN_KEY) in
    hq_social_accounts.oauth_enc. The browser never sees a token. */
-import { providerConfig, redirectUri, readState, originOf, seal, svc, uid } from '../../_shared.js';
+import { providerConfig, redirectUri, readState, panelUrl, seal, svc, uid } from '../../_shared.js';
 
 const back = (env, request, qs) => new Response(null, {
   status: 302,
-  headers: { location: originOf(request, env) + '/admin/hq/' + (qs || '') , 'cache-control': 'no-store' }
+  headers: { location: panelUrl(request, env, qs), 'cache-control': 'no-store' }
 });
 
 async function profile(platform, token) {
@@ -29,16 +29,17 @@ async function profile(platform, token) {
       return page ? { name: page.name, username: page.id, profile: 'https://facebook.com/' + page.id, page_id: page.id, page_token: page.access_token } : {};
     }
     if (platform === 'instagram') {
-      const r = await fetch('https://graph.facebook.com/v21.0/me/accounts?fields=name,instagram_business_account{username}&access_token=' + encodeURIComponent(token));
+      const r = await fetch('https://graph.facebook.com/v21.0/me/accounts?fields=name,access_token,instagram_business_account{username}&access_token=' + encodeURIComponent(token));
       const d = await r.json();
       const page = (d.data || []).find(p => p.instagram_business_account);
       const ig = page && page.instagram_business_account;
-      return ig ? { name: ig.username, username: '@' + ig.username, page_id: page.id, page_token: page.access_token, id: ig.id } : {};
+      /* Publishing goes to the Instagram account id, not to the Facebook Page id. */
+      return ig ? { name: ig.username, username: '@' + ig.username, profile: 'https://www.instagram.com/' + ig.username + '/', page_id: ig.id, ig_user_id: ig.id, page_token: page.access_token } : {};
     }
     if (platform === 'threads') {
-      const r = await fetch('https://graph.threads.net/v1.0/me?fields=username&access_token=' + encodeURIComponent(token));
+      const r = await fetch('https://graph.threads.net/v1.0/me?fields=id,username&access_token=' + encodeURIComponent(token));
       const d = await r.json();
-      return d && d.username ? { name: d.username, username: '@' + d.username, id: d.id } : {};
+      return d && d.username ? { name: d.username, username: '@' + d.username, profile: 'https://www.threads.net/@' + d.username, page_id: String(d.id || '') } : {};
     }
     if (platform === 'x') {
       const r = await fetch('https://api.twitter.com/2/users/me', { headers: { authorization: 'Bearer ' + token } });
@@ -90,6 +91,7 @@ export async function onRequestGet({ request, env, params }) {
       refresh_token: tok.refresh_token || '',
       page_access_token: prof.page_token || '',
       page_id: prof.page_id || '',
+      ig_user_id: prof.ig_user_id || '',
       expires_at: expires,
       scope: tok.scope || p.scope
     });

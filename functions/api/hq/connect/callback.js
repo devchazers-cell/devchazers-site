@@ -8,11 +8,11 @@
      hq_channel_tokens    AES-GCM sealed token, keyed by account_id, no RLS
                           policies at all → service role only
    ========================================================================== */
-import { providerConfig, originOf, readState, seal, svc, uid } from '../_shared.js';
+import { providerConfig, originOf, panelUrl, readState, seal, svc, uid } from '../_shared.js';
 
 const back = (env, request, qs) => new Response(null, {
   status: 302,
-  headers: { location: originOf(request, env) + '/admin/hq/' + (qs || ''), 'cache-control': 'no-store' }
+  headers: { location: panelUrl(request, env, qs), 'cache-control': 'no-store' }
 });
 
 export async function onRequestGet({ request, env }) {

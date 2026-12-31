@@ -4,6 +4,22 @@
   const ROOT = window.DC_ROOT || './';
   const BUCKET_GAMES = 'game-images';
   const BUCKET_MEDIA = 'site-media';
+  /* Safety: a copy running anywhere except the real website may read the live
+     database, but it can never change it. Set PREVIEW_WRITES in config.js only
+     for a separate test database. */
+  const REAL = /^((www|hq)\.)?devchazers\.site$/.test(location.hostname);
+  if (!REAL && !C.PREVIEW_WRITES && C.SUPABASE_URL && !window.__dcGuard) {
+    window.__dcGuard = true;
+    const real = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = String((input && input.url) || input), method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const data = url.startsWith(C.SUPABASE_URL) && /\/(rest|storage)\/v1\//.test(url) && !/\/rpc\/is_admin/.test(url);
+      if (data && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        return Promise.resolve(new Response(JSON.stringify({ message: 'This is a preview copy. Changes are saved only on devchazers.site.' }), { status: 403, headers: { 'content-type': 'application/json' } }));
+      }
+      return real(input, init);
+    };
+  }
   /* ONE client for the whole site (public pages, classic CMS, HQ).
      Yahi fix hai "token expire / invalid refresh token" ka: pehle HQ apna
      doosra client banata tha, aur refresh-token rotation par dono ek doosre ka

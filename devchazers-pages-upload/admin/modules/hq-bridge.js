@@ -51,6 +51,20 @@
     try { await Promise.all([HQ.ensureGames(), HQ.ensureMedia()]); } catch (e) { }
   };
 
+  /* What happened after a "Connect" round trip (the server adds it to the address). */
+  const CONNECT = {
+    ok: 'Account connected.', denied: 'You cancelled the connection. Nothing was changed.', badstate: 'The connection took too long. Press Connect again.',
+    token_failed: 'The platform did not accept the app keys. Check the client ID and secret in Cloudflare.', not_configured: 'The app keys for this platform are not in Cloudflare yet.',
+    platform_mismatch: 'That answer was for another platform. Press Connect again.', store_failed: 'Connected, but it could not be saved in the database.', seal_failed: 'Connected, but the token could not be stored. Check HQ_TOKEN_KEY in Cloudflare.',
+    no_channel: 'This Google account has no YouTube channel.', nochannel: 'Choose a channel first.', server_error: 'The server had a problem. Try again.'
+  };
+  function connectResult(query) {
+    const code = query && (query.get('oauth') || query.get('connect'));
+    if (!code) return;
+    HQ.toast(CONNECT[code] || 'The connection did not finish. Try again.', code !== 'ok');
+    history.replaceState(null, '', location.pathname + location.search + location.hash.split('?')[0]);
+  }
+
   /* render one module view into `host` */
   let lastPath = null;
   HQ.mount = async (path, host, query) => {
@@ -61,7 +75,7 @@
     HQ.closeAllModals && HQ.closeAllModals();
     holder._reload = () => HQ.reload();
     if (!view) { holder.innerHTML = ui.page(ui.head({ title: 'Module not found' }) + ui.note({ tone: 'r', icon: 'alert', title: 'This tab does not exist.', text: HQ.esc(path) })); return; }
-    try { await view(holder, { query: query || new URLSearchParams(), path }); }
+    try { await view(holder, { query: query || new URLSearchParams(), path }); connectResult(query); }
     catch (e) {
       console.error(e);
       holder.innerHTML = ui.page(ui.head({ title: path }) + ui.note({ tone: 'r', icon: 'alert', title: 'This tab failed to load.', text: HQ.esc(e.message) }) +

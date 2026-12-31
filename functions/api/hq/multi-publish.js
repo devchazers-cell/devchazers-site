@@ -136,7 +136,7 @@ async function uploadOne(env, loaded, pack, video, opts) {
   });
   if (!startRes.ok) {
     const body = await startRes.text();
-    if (startRes.status === 401) await markExpired(env, acc.id);
+    if (startRes.status === 401) await markExpired(env, loaded.account.id);
     return { ok: false, code: startRes.status === 401 ? 'reconnect_needed' : startRes.status === 403 ? 'quota_or_scope' : 'youtube_start_failed', error: (startRes.status === 401 ? 'Token reject ho gaya — Studio me Reconnect dabao. ' : 'YouTube ne upload start reject kiya: ') + clip(body, 300) };
   }
   const location = startRes.headers.get('location');

@@ -71,7 +71,7 @@ export async function facebook(env, account, post, mediaUrl) {
   const pageId = tok.page_id || account.page_id;
   const pageToken = tok.page_access_token || tok.access_token;
   if (!pageId || !pageToken) return { ok: false, code: 'page_token_missing', error: 'A Facebook Page id and Page access token are required — a user token alone cannot post to a Page.' };
-  const isImage = /\.(png|jpe?g|webp|gif)$/i.test(mediaUrl || '') || /image/.test(post.media_type || '');
+  const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(mediaUrl || '') || /image/.test(post.media_type || '');
   const endpoint = isImage ? 'photos' : 'feed';
   const body = isImage
     ? { url: mediaUrl, caption: (post.body || '') + (post.hashtags ? '\n\n' + post.hashtags : ''), access_token: pageToken }
@@ -115,49 +115,82 @@ export async function x(env, account, post) {
   return { ok: !!id, id, url: id ? 'https://x.com/i/web/status/' + id : '' };
 }
 
+/* ---------------------------------------------------- Meta media helpers --- */
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const isVideoPost = (post, url) => /video/.test(post.media_type || '') || /\.(mp4|mov|webm|m4v)(\?|$)/i.test(url || '');
+
+/** A media container must be FINISHED before it can be published. */
+async function waitReady(base, id, field, token, tries = 20) {
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch(base + '/' + id + '?fields=' + field + '&access_token=' + encodeURIComponent(token));
+    const j = await r.json().catch(() => ({}));
+    const state = String(j[field] || '');
+    if (state === 'FINISHED' || state === 'PUBLISHED') return '';
+    if (state === 'ERROR' || state === 'EXPIRED') return 'the media file was rejected. Check its format and that the link is public.';
+    await pause(3000);
+  }
+  return 'the media is still processing. Try again in a few minutes.';
+}
+async function permalink(base, id, token) {
+  try {
+    const r = await fetch(base + '/' + id + '?fields=permalink&access_token=' + encodeURIComponent(token));
+    return (await r.json()).permalink || '';
+  } catch (e) { return ''; }
+}
+
 /* --------------------------------------------------------------- Threads --- */
-export async function threads(env, account, post) {
+export async function threads(env, account, post, mediaUrl) {
+  const base = 'https://graph.threads.net/v1.0';
   const tok = account.token || {};
   const userId = tok.page_id || account.page_id;
+  const media = mediaUrl || post.media_url || '';
   if (!tok.access_token || !userId) return { ok: false, code: 'no_token', error: 'Threads needs a user id and access token — reconnect the account.' };
-  const isVideo = /video/.test(post.media_type || '') || /\.(mp4|mov|webm)$/i.test(post.media_url || '');
-  const create = new URLSearchParams({ media_type: isVideo ? 'VIDEO' : 'TEXT', text: (post.body || post.title || '').slice(0, 500), access_token: tok.access_token });
-  if (post.media_url) create.set(isVideo ? 'video_url' : 'image_url', post.media_url);
-  const c = await fetch('https://graph.threads.net/v1.0/' + userId + '/threads', { method: 'POST', body: create });
+  const kind = !media ? 'TEXT' : isVideoPost(post, media) ? 'VIDEO' : 'IMAGE';
+  const text = [post.body || post.title || '', post.hashtags || ''].filter(Boolean).join('\n\n').slice(0, 500);
+  const create = new URLSearchParams({ media_type: kind, text, access_token: tok.access_token });
+  if (media) create.set(kind === 'VIDEO' ? 'video_url' : 'image_url', media);
+  const c = await fetch(base + '/' + userId + '/threads', { method: 'POST', body: create });
   const cj = await c.json().catch(() => ({}));
   if (!c.ok || !cj.id) return { ok: false, code: 'threads_container_failed', error: 'Threads: ' + ((cj.error && cj.error.message) || 'container rejected') };
-  /* Media containers need a moment before publishing. */
-  await new Promise(r => setTimeout(r, post.media_url ? 12000 : 1500));
-  const pub = await fetch('https://graph.threads.net/v1.0/' + userId + '/threads_publish', {
+  if (media) {
+    const wait = await waitReady(base, cj.id, 'status', tok.access_token);
+    if (wait) return { ok: false, code: 'threads_media', error: 'Threads: ' + wait };
+  }
+  const pub = await fetch(base + '/' + userId + '/threads_publish', {
     method: 'POST',
     body: new URLSearchParams({ creation_id: cj.id, access_token: tok.access_token })
   });
   const pj = await pub.json().catch(() => ({}));
   if (!pub.ok || !pj.id) return { ok: false, code: 'threads_publish_failed', error: 'Threads: ' + ((pj.error && pj.error.message) || 'publish rejected') };
-  return { ok: true, id: pj.id, url: '' };
+  return { ok: true, id: pj.id, url: await permalink(base, pj.id, tok.access_token) };
 }
 
 /* ------------------------------------------------------------- Instagram --- */
-export async function instagram(env, account, post) {
+export async function instagram(env, account, post, mediaUrl) {
+  const base = 'https://graph.facebook.com/v21.0';
   const tok = account.token || {};
-  const igId = tok.ig_user_id || account.page_id;
-  if (!tok.access_token || !igId) return { ok: false, code: 'no_token', error: 'Instagram needs a Business/Creator account id — reconnect.' };
-  if (!post.media_url) return { ok: false, code: 'media_required', error: 'Instagram cannot publish text-only posts. Attach an image or video (public URL).' };
-  const isVideo = /video/.test(post.media_type || '') || /\.(mp4|mov|webm)$/i.test(post.media_url);
-  const cap = [post.body || post.title || '', post.hashtags || ''].filter(Boolean).join('\n\n').slice(0, 2200);
-  const create = new URLSearchParams({ caption: cap, access_token: tok.access_token });
-  if (isVideo) { create.set('media_type', 'REELS'); create.set('video_url', post.media_url); }
-  else create.set('image_url', post.media_url);
-  const c = await fetch('https://graph.facebook.com/v21.0/' + igId + '/media', { method: 'POST', body: create });
+  const igId = tok.ig_user_id;
+  const key = tok.page_access_token || tok.access_token;
+  const media = mediaUrl || post.media_url || '';
+  /* Accounts linked before this fix stored the Facebook Page id by mistake. */
+  if (!key || !igId) return { ok: false, code: 'no_token', error: 'Reconnect Instagram in Social → Accounts. It needs a Business or Creator account.' };
+  if (!media) return { ok: false, code: 'media_required', error: 'Instagram cannot publish text-only posts. Attach an image or video (public URL).' };
+  const isVideo = isVideoPost(post, media);
+  const caption = [post.body || post.title || '', post.hashtags || ''].filter(Boolean).join('\n\n').slice(0, 2200);
+  const create = new URLSearchParams({ caption, access_token: key });
+  if (isVideo) { create.set('media_type', 'REELS'); create.set('video_url', media); }
+  else create.set('image_url', media);
+  const c = await fetch(base + '/' + igId + '/media', { method: 'POST', body: create });
   const cj = await c.json().catch(() => ({}));
   if (!c.ok || !cj.id) return { ok: false, code: 'ig_container_failed', error: 'Instagram: ' + ((cj.error && cj.error.message) || 'container rejected') };
-  await new Promise(r => setTimeout(r, isVideo ? 20000 : 5000));
-  const pub = await fetch('https://graph.facebook.com/v21.0/' + igId + '/media_publish', {
-    method: 'POST', body: new URLSearchParams({ creation_id: cj.id, access_token: tok.access_token })
+  const wait = await waitReady(base, cj.id, 'status_code', key);
+  if (wait) return { ok: false, code: 'ig_media', error: 'Instagram: ' + wait };
+  const pub = await fetch(base + '/' + igId + '/media_publish', {
+    method: 'POST', body: new URLSearchParams({ creation_id: cj.id, access_token: key })
   });
   const pj = await pub.json().catch(() => ({}));
   if (!pub.ok || !pj.id) return { ok: false, code: 'ig_publish_failed', error: 'Instagram: ' + ((pj.error && pj.error.message) || 'publish rejected') };
-  return { ok: true, id: pj.id, url: 'https://www.instagram.com/p/' };
+  return { ok: true, id: pj.id, url: await permalink(base, pj.id, key) };
 }
 
 /* ---------------------------------------------------------------- Reddit --- */

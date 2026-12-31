@@ -9,7 +9,7 @@
 (function () {
   const A = window.ADMIN, esc = A.esc, q = s => document.querySelector(s);
   const LOCKED = 'privacy-policy';
-  const RESERVED = new Set(['admin', 'js', 'css', 'logo', 'games', 'functions', 'api', 'contact', 'remove-ads', 'terms', 'privacy', 'home', 'game', 'index', 'sitemap', 'robots']);
+  const RESERVED = new Set(['admin', 'js', 'css', 'logo', 'games', 'functions', 'api', 'contact', 'remove-ads', 'terms', 'privacy', 'news', 'studio', 'support', 'about', 'home', 'game', 'index', 'sitemap', 'robots']);
   const slugify = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   const origin = () => location.origin.replace(/\/admin\/?$/, '');
 

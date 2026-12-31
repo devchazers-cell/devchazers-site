@@ -93,7 +93,7 @@
         ? ui.note({ tone: 'g', icon: 'check', title: 'Event source connected.', text: '<code>hq_download_events</code> has ' + HQ.nf(eventsProbe.count) + ' row(s). Event-level charts activate automatically once that table is populated.' })
         : ui.note({
           tone: 'w', icon: 'info', title: 'No automatic download tracking.',
-          text: 'The website currently links straight to Google Drive, so clicks are not recorded anywhere. Snapshots below are real figures you enter; the optional <code>hq_download_events</code> table + <code>site-controls.js</code> snippet switches on automatic counting.'
+          text: 'The table <code>hq_download_events</code> could not be read. Run the HQ database file in Supabase, then switch on the download counter in Website Settings.'
         })) +
       '<div class="hq-stats">' +
       ui.stat({ label: 'Total downloads', value: total ? HQ.nf(total) : '—', icon: 'download', tone: 'p', na: !total, foot: days ? 'Selected range' : 'All time' }) +
@@ -420,7 +420,7 @@
         body: ui.kv([
           ['Logo URL', s.logo_url ? '<a class="hq-link" href="' + HQ.esc(HQ.safeUrl(s.logo_url) || '#') + '" target="_blank" rel="noopener">' + HQ.esc(HQ.clamp(s.logo_url, 60)) + '</a>' : null, !s.logo_url],
           ['Favicon URL', s.favicon_url ? '<a class="hq-link" href="' + HQ.esc(HQ.safeUrl(s.favicon_url) || '#') + '" target="_blank" rel="noopener">' + HQ.esc(HQ.clamp(s.favicon_url, 60)) + '</a>' : null, !s.favicon_url],
-          ['Bundled logo set', '<span class="hq-mono">logo/logo-icon.svg · logo-full-dark-bg.svg</span>']
+          ['Bundled logo set', '<span class="hq-mono">img/brand/logo.svg</span>']
         ]) +
           (s.logo_url ? '<div style="margin-top:12px;background:#0d0d1a;border:1px solid var(--bd);border-radius:12px;padding:14px;display:grid;place-items:center"><img src="' + HQ.esc(s.logo_url) + '" alt="Current logo" style="max-height:70px;max-width:100%"></div>' : '')
       }) +
@@ -452,11 +452,11 @@
       '</div>' +
 
       ui.card({
-        title: 'Site Controls (HQ)', sub: 'New in HQ — stored as hq_* keys, enforced by the optional site snippet',
+        title: 'Website controls', sub: 'Banner, popup, maintenance and download counter',
         actions: '<button type="button" class="btn sm pri" data-a="save-hq">' + HQ.icon('check') + ' Save controls</button>',
         body: ui.note({
-          tone: 'w', icon: 'alert', title: 'Not enforced by the website yet.',
-          text: 'The public pages were left byte-for-byte untouched, so these switches are stored but inert. Drop <code>js/site-controls.js</code> + one script tag into the site (see <b>admin/hq/INTEGRATION.md</b>) to activate maintenance mode, the popup and download counting.'
+          tone: 'a', icon: 'info', title: 'These switches control the live website.',
+          text: 'Banner, popup, maintenance page and download counting. A change shows on the website within about a minute.'
         }) +
           '<div class="hq-form-grid" id="hq-controls" style="margin-top:12px">' + HQ_CONTROLS.map(c => {
             const v = val(c.k);
@@ -476,7 +476,7 @@
         body: '<div class="hq-grid hq-2" style="gap:12px">' +
           '<div><div class="hq-tiny" style="margin-bottom:6px">robots.txt (from settings, falls back to the file)</div>' +
           '<div class="status-box" style="background:#0d0d1a;border:1px solid var(--bd);border-radius:12px;padding:12px;font-size:12px;white-space:pre-wrap;font-family:ui-monospace,monospace">' +
-          HQ.esc(robots || 'User-agent: *\nAllow: /\n\nSitemap: ' + location.origin + '/sitemap.xml') + '</div></div>' +
+          HQ.esc(robots || 'User-agent: *\nAllow: /\n\nSitemap: ' + new URL(DC.root + 'sitemap.xml', location.href).href) + '</div></div>' +
           '<div><div class="hq-tiny" style="margin-bottom:6px">Sitemap</div><div class="hq-note">' + HQ.icon('info') +
           '<div class="grow">Published public CMS pages are listed in <code>/sitemap.xml</code>. Currently ' + sitemap.count + ' URL(s) · drafts and private pages are excluded.</div></div>' +
           '<div class="hq-inline" style="margin-top:10px"><a class="btn sm" href="' + HQ.esc(DC.root) + 'sitemap.xml" target="_blank" rel="noopener">Open sitemap ↗</a>' +

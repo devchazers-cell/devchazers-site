@@ -44,15 +44,21 @@ async function account(env, platform) {
   return { ok: true, token, page_id: row.page_id, webhook_url: row.webhook_url || token.webhook_url };
 }
 
-async function publishPost(env, post) {
+async function publishPost(env, post, scheduled) {
   const platforms = Array.isArray(post.platforms) ? post.platforms : [];
   if (!platforms.length) return { ok: false, code: 'no_platforms', error: 'This post has no target platform.' };
   const mediaUrl = (post.media && post.media[0] && post.media[0].url) || post.media_url || '';
   const results = {};
+  /* A platform that already has this post must never get it twice on a retry. */
+  const before = (post.published_urls && typeof post.published_urls === 'object') ? post.published_urls : {};
 
-  await svc(env, 'hq_social_posts?id=eq.' + encodeURIComponent(post.id), { method: 'PATCH', body: JSON.stringify({ status: 'publishing', updated_at: nowISO() }) });
+  /* A scheduled post is claimed first: if another cron run took it, stop here.
+     (The composer already saves its own posts as `publishing`.) */
+  const claimed = await svc(env, 'hq_social_posts?id=eq.' + encodeURIComponent(post.id) + (scheduled ? '&status=eq.scheduled' : ''), { method: 'PATCH', body: JSON.stringify({ status: 'publishing', updated_at: nowISO() }) });
+  if (scheduled && Array.isArray(claimed) && !claimed.length) return { ok: false, code: 'already_running', error: 'Another run is publishing this post.', results, errors: [] };
 
   for (const platform of platforms) {
+    if (platform in before) { results[platform] = { ok: true, url: before[platform] || '', already: true }; continue; }
     const acc = await account(env, platform);
     if (!acc.ok) { results[platform] = acc; continue; }
     try {
@@ -65,7 +71,7 @@ async function publishPost(env, post) {
 
   const okAll = platforms.every(p => results[p] && results[p].ok);
   const okAny = platforms.some(p => results[p] && results[p].ok);
-  const urls = {};
+  const urls = Object.assign({}, before);
   const errors = [];
   Object.entries(results).forEach(([p, r]) => {
     if (r.ok) urls[p] = r.url || '';
@@ -101,7 +107,7 @@ export async function onRequestPost({ request, env }) {
     if (due) {
       const rows = await svc(env, 'hq_social_posts?status=eq.scheduled&scheduled_at=lte.' + encodeURIComponent(nowISO()) + '&select=*&order=scheduled_at.asc&limit=10');
       const out = [];
-      for (const post of rows || []) out.push({ id: post.id, ...(await publishPost(env, post)) });
+      for (const post of rows || []) out.push({ id: post.id, ...(await publishPost(env, post, true)) });
       return json({ ok: true, actor, flushed: out.length, results: out });
     }
 

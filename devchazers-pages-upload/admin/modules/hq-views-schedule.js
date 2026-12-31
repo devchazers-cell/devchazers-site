@@ -238,7 +238,7 @@
               return first ? '<a class="hq-link" href="' + HQ.esc(HQ.safeUrl(first) || '#') + '" target="_blank" rel="noopener">Open ↗</a>' : '<span class="hq-muted">—</span>';
             } },
             { t: 'Error', cell: p => {
-              const err = (p.errors || [])[0];
+              const er = (p.errors || [])[0], err = er && (typeof er === 'string' ? er : er.error || er.code);
               return err ? '<span class="hq-chip r" title="' + HQ.esc(err) + '">' + HQ.esc(HQ.clamp(err, 40)) + '</span>' : '<span class="hq-muted">—</span>';
             } },
             { t: '', cls: 'acts', cell: p => '<button type="button" class="btn sm" data-view="' + p.id + '">View</button>' +
@@ -277,12 +277,12 @@
           '<dt>Scheduled</dt><dd>' + HQ.esc(p.scheduled_at ? HQ.dt(p.scheduled_at) : '—') + '</dd>' +
           '<dt>Published</dt><dd>' + HQ.esc(p.published_at ? HQ.dt(p.published_at) : '—') + '</dd>' +
           '<dt>Caption</dt><dd>' + HQ.esc(p.body || '—') + '</dd><dt>Hashtags</dt><dd>' + HQ.esc(p.hashtags || '—') + '</dd>' +
-          '<dt>URL</dt><dd>' + HQ.esc(p.url || '—') + '</dd><dt>Errors</dt><dd>' + HQ.esc((p.errors || []).join('; ') || '—') + '</dd></div>'
+          '<dt>URL</dt><dd>' + HQ.esc(p.url || '—') + '</dd><dt>Errors</dt><dd>' + HQ.esc((p.errors || []).map(e => typeof e === 'string' ? e : (e.platform ? e.platform + ': ' : '') + (e.error || '')).join('; ') || '—') + '</dd></div>'
       });
     });
     root.querySelector('[data-a="export"]').onclick = () => {
       const rows = [['title', 'platforms', 'status', 'created', 'scheduled', 'published', 'url', 'error']].concat(posts.map(p => [
-        p.title || '', (p.platforms || []).join('|'), p.status, p.created_at || '', p.scheduled_at || '', p.published_at || '', Object.values(p.published_urls || {})[0] || '', (p.errors || []).join('; ')
+        p.title || '', (p.platforms || []).join('|'), p.status, p.created_at || '', p.scheduled_at || '', p.published_at || '', Object.values(p.published_urls || {})[0] || '', (p.errors || []).map(e => typeof e === 'string' ? e : (e.platform ? e.platform + ': ' : '') + (e.error || '')).join('; ')
       ]));
       HQ.downloadFile('devchazers-publishing-history.csv', HQ.csv(rows), 'text/csv');
     };

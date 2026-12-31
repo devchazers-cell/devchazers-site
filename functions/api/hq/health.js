@@ -1,5 +1,8 @@
 /* ============================================================================
-   GET /api/hq/health   (public, no auth required)
+   GET /api/hq/health
+
+   Without a login: only whether the server is configured (yes/no).
+   With an admin login: the full checklist below.
 
    Answers one question from any browser: "is the server wired up correctly?"
 
@@ -8,7 +11,7 @@
    this response is safe to share. Error text is passed through redactSecrets()
    because a thrown fetch() error can quote the whole URL.
    ========================================================================== */
-import { conf, urlShape, keyShape, redactSecrets } from './_shared.js';
+import { json, requireAdmin, conf, urlShape, keyShape, redactSecrets } from './_shared.js';
 
 /* Tables that must exist for OAuth + publishing to work. */
 const TABLES = ['hq_social_accounts', 'hq_social_tokens', 'hq_social_posts', 'hq_social_metrics', 'hq_social_insights'];
@@ -28,6 +31,9 @@ const PROVIDERS = [
 ];
 
 export async function onRequestGet({ request, env }) {
+  if (!(await requireAdmin(request, env)).ok) {
+    return json({ ok: true, api: 'deployed', configured: NEEDED.every(([, has]) => has(env)), details: 'Sign in to the admin panel to see the full checklist.' });
+  }
   const core = {};
   const missing = [];
   NEEDED.forEach(([name, has]) => {

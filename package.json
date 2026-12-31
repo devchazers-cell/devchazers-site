@@ -5,11 +5,18 @@
   "version": "1.0.0",
   "description": "DevChazers site and admin Worker with compiled Pages Functions",
   "scripts": {
+    "build:site": "node tools/build.mjs",
     "build": "wrangler pages functions build ./functions --outdir ./dist/worker",
     "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
+    "preview": "wrangler dev",
+    "test": "node --test tests/*.test.mjs",
+    "preview:pages": "wrangler pages dev devchazers-pages-upload"
   },
   "devDependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/passion-one": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.169.0",
     "wrangler": "4.176.0"
   }
 }

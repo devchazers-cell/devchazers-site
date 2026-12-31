@@ -371,9 +371,9 @@
           '<div class="hq-hint" style="margin-top:8px">Cloud mode: ' + (HQ.cfg.CLOUD_TABLES ? 'enabled' : 'disabled') + ' — flip <span class="hq-mono">HQ_CONFIG.CLOUD_TABLES</span> after applying the optional SQL.</div>'
       }) +
       ui.card({
-        title: 'Build integrity',
+        title: 'How it fits together',
         body: '<div class="hq-list">' +
-          [['Classic CMS untouched', true, '/admin/ (admin.js, admin.css, index.html)'], ['Website untouched', true, 'index.html + js/site.js'], ['Supabase config untouched', true, 'js/config.js'], ['Shared data layer', true, 'js/data-service.js reused, not replaced'], ['Backup included', true, 'backup/ORIGINAL-2026-11-09/']]
+          [['Website', true, 'devchazers-site: public pages and content admin'], ['HQ', true, 'devchazers-hq: marketing, social, analytics and AI'], ['Database', true, 'Supabase, shared by both']]
             .map(([a, ok, b]) => '<div class="hq-li"><i class="hq-dot ' + (ok ? 'g' : 'r') + '"></i><div class="bd2"><b>' + HQ.esc(a) + '</b><span>' + HQ.esc(b) + '</span></div></div>').join('') +
           '</div>'
       }) +

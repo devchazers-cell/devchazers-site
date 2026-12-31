@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>DevChazers Admin</title>
-<link rel="icon" href="../logo/devchazers-brand-favicon.png" type="image/png">
+<title>Devchazers Admin</title>
+<link rel="icon" href="../img/brand/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=20261218-aistudio02">
-<link id="brandAdminCss" rel="stylesheet" href="admin-brand.css?v=20261218-aistudio02">
+<link rel="stylesheet" href="admin.css?v=20261230-lookout">
+<link id="brandAdminCss" rel="stylesheet" href="admin-brand.css?v=20261230-lookout">
 </head>
 <body>
 <div id="gate" class="gate">
   <div class="box">
-    <img class="gate-logo" src="../logo/devchazers-logo-horizontal.svg" alt="DevChazers Games Studio">
+    <img class="gate-logo" src="../img/brand/logo.svg" alt="Devchazers">
     <h1>Admin Login</h1>
     <input type="email" id="gem" placeholder="Email" autocomplete="username" inputmode="email">
     <input type="password" id="gpw" placeholder="Password" autocomplete="current-password">
@@ -25,7 +25,7 @@
 <div id="app" class="app" hidden>
   <header class="topbar">
     <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-    <div class="brand"><img src="../logo/devchazers-icon-transparent.svg" height="30" alt=""><b>DevChazers</b><span class="crumb" id="crumb"></span></div>
+    <div class="brand"><img src="../img/brand/logo.svg" style="width:auto;height:26px" height="26" alt="Devchazers"><span class="crumb" id="crumb"></span></div>
     <a class="btn sm hide-sm" href="../" target="_blank" rel="noopener">View website ↗</a>
     <a class="btn sm hide-sm" href="/admin/aistudio/">AI Studio ↗</a>
     <button type="button" class="btn sm" id="logout">Logout</button>
@@ -93,8 +93,8 @@
             <label class="full">Full description<textarea id="f_full" rows="5" maxlength="5000"></textarea></label>
             <label class="full">APK Drive link<input id="f_apk" type="url" placeholder="https://drive.google.com/…"></label>
             <label class="full">Play Store URL<input id="f_play" type="url" placeholder="https://play.google.com/…"></label>
-            <div class="full"><span class="lbl">Icon (PNG/JPG/WebP ≤1MB)</span><div id="iconPrev" class="prev"></div><input type="file" id="f_icon" accept="image/png,image/jpeg,image/webp"></div>
-            <div class="full"><span class="lbl">Screenshots (≤10, 3MB each)</span><div id="shotPrev" class="prev"></div><input type="file" id="f_shots" accept="image/png,image/jpeg,image/webp" multiple></div>
+            <div class="full"><span class="lbl">Icon (PNG/JPG/WebP). It is made smaller by itself.</span><div id="iconPrev" class="prev"></div><input type="file" id="f_icon" accept="image/png,image/jpeg,image/webp"></div>
+            <div class="full"><span class="lbl">Screenshots (up to 10). They are made smaller by themselves, so pages open fast.</span><div id="shotPrev" class="prev"></div><input type="file" id="f_shots" accept="image/png,image/jpeg,image/webp" multiple></div>
             <label class="chk"><input type="checkbox" id="f_feat"> Featured</label>
             <label class="chk"><input type="checkbox" id="f_pub" checked> Published</label>
             <p id="ferr" class="msg full"></p>
@@ -118,6 +118,9 @@
         <div id="peditor" class="editor" hidden>
           <h3 id="ptitle">New Page</h3>
           <form id="pf" class="form" novalidate>
+            <label class="full">Page type
+              <select id="p_type"><option value="">Normal page (address: /name)</option><option value="news-">News (shows on the News page)</option><option value="devlog-">Dev update (shows on the News page)</option></select>
+            </label>
             <label>Title *<input id="p_title" maxlength="120" required></label>
             <label>URL slug *<input id="p_slug" maxlength="80" required placeholder="privacy-policy"></label>
             <label>Status
@@ -172,7 +175,7 @@
           <label class="full">ads.txt / app-ads.txt content
             <textarea id="a_txt" rows="8" placeholder="google.com, pub-XXXXXXXX, DIRECT, f08c47fec0942fa0"></textarea>
           </label>
-          <p class="hint full">Must be available at <code>https://yoursite/app-ads.txt</code> and <code>https://yoursite/ads.txt</code> (site root). On save, content is stored and both <b>app-ads.txt</b> &amp; <b>ads.txt</b> download automatically — upload them to your project root and redeploy (Direct Upload does not support Functions).</p>
+          <p class="hint full">The live files are <code>/app-ads.txt</code> and <code>/ads.txt</code>. Saving here stores the text and downloads both files. The live files only change when the new files are added to the project and the website is deployed again.</p>
           <div id="a_status" class="status-box full"></div>
           <p id="aerr" class="msg full"></p>
           <div class="full row">
@@ -192,8 +195,8 @@
           <label class="full">Default homepage title<input id="seo_title" maxlength="120"></label>
           <label class="full">Default homepage description<textarea id="seo_desc" rows="3" maxlength="300"></textarea></label>
           <label class="full">Open Graph image URL<input id="seo_og" type="url" placeholder="https://…/image.jpg"></label>
-          <label class="full">robots.txt<textarea id="seo_robots" rows="6"></textarea></label>
-          <p class="hint full">Published public pages are listed in <code>/sitemap.xml</code> automatically (via Cloudflare Function). Drafts and private pages are excluded.</p>
+          <label class="full">robots.txt (note only)<textarea id="seo_robots" rows="6"></textarea><small>This text is kept as a note. The live robots.txt is a file in the project and allows Google to read the whole website.</small></label>
+          <p class="hint full">Published games, pages and news are added to <code>/sitemap.xml</code> by themselves. Drafts and private pages are left out.</p>
           <p id="seoerr" class="msg full"></p>
           <div class="full row">
             <button class="btn pri" type="submit">Save SEO settings</button>
@@ -207,7 +210,7 @@
       <section id="t-settings" class="tab">
         <h2>Website Settings</h2>
         <form id="sf" class="form" novalidate>
-          <div class="callout full"><b>Brand identity locked</b> — the official DevChazers logo, red and black palette, and favicon are managed by the studio release, not theme settings.</div>
+          <div class="callout full"><b>Brand identity locked</b> — the Devchazers logo, colours and icon are part of the website itself and cannot be changed here.</div>
           <label>Website name<input id="s_name" maxlength="80"></label>
           <label>Contact email<input id="s_mail" type="email" maxlength="120"></label>
           <label class="full">Homepage title<input id="s_htitle" maxlength="120"></label>
@@ -310,8 +313,8 @@
 <script src="../js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../js/data-service.js"></script>
-<script src="admin-shell.js?v=20261218-aistudio02"></script>
-<script src="admin-privacy.js?v=20261218-aistudio02"></script>
-<script src="admin.js?v=20261218-aistudio02"></script>
+<script src="admin-shell.js?v=20261230-lookout"></script>
+<script src="admin-privacy.js?v=20261230-lookout"></script>
+<script src="admin.js?v=20261230-lookout"></script>
 </body>
 </html>

@@ -127,7 +127,7 @@
   /* --------------------------------------------------------------- router */
   const MODULE_FILES = ['hq-session.js', 'hq-data.js', 'hq-core.js', 'hq-api.js', 'hq-views-home.js', 'hq-views-social.js', 'hq-views-schedule.js', 'hq-views-studio.js',
     'hq-views-content.js', 'hq-views-insights.js', 'hq-views-company.js', 'hq-views-stats.js', 'hq-views-ops.js', 'hq-views-ai.js', 'hq-bridge.js'];
-  const MOD_V = '20261218-aistudio02';
+  const MOD_V = '20261230-lookout';
   let modPromise = null;
   function loadScript(src) {
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.body.appendChild(s); });
@@ -159,7 +159,7 @@
       if (host.dataset.path === id) Object.keys(host).forEach(k => { if (k.charAt(0) === '_') fresh[k] = host[k]; });
       fresh.dataset.path = id; fresh.innerHTML = '<div class="loading"><i></i> Loading ' + esc(t.label) + '…</div>';
       host.replaceWith(fresh);
-      try { await loadModules(); await window.HQ.mount(id, fresh, new URLSearchParams()); }
+      try { await loadModules(); await window.HQ.mount(id, fresh, new URLSearchParams((location.hash.split('?')[1] || ''))); }
       catch (e) { fresh.innerHTML = '<div class="empty">Could not load this tab: ' + esc(e.message) + '<br><br><button type="button" class="btn" id="modretry">Try again</button></div>'; const b = fresh.querySelector('#modretry'); if (b) b.onclick = () => renderCurrent(); }
       return;
     }
@@ -175,10 +175,11 @@
     A.current = id;
     q('#side').classList.remove('open');
     const want = hashOf(id);
-    if (location.hash !== want) location.hash = want;
+    /* keep the part after ? (it carries the result of an account connection) */
+    if (location.hash.split('?')[0] !== want) location.hash = want;
     renderNav();
     q('#crumb').textContent = BYID[id].label;
-    document.title = BYID[id].label + ' · DevChazers Admin';
+    document.title = BYID[id].label + ' · Devchazers Admin';
     if (!A.enabled.includes(id) && BYID[id].kind !== 'mod') { A.enabled = DEFAULTS.slice(); renderNav(); }
     scrollTo(0, 0);
     return renderCurrent();

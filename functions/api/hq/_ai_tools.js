@@ -369,7 +369,7 @@ export const TOOLS = {
         title: 'Maintenance mode',
         before: { enabled: s.hq_maintenance_mode === 'true', message: s.hq_maintenance_message || '' },
         after: { enabled: !!a.enabled, message: clip(a.message || s.hq_maintenance_message || '', 240) },
-        note: 'Admin pages (/admin, /admin/hq) are never affected.'
+        note: 'The admin panel and HQ are never affected.'
       };
     },
     async run(env, a) {
@@ -507,7 +507,7 @@ export const TOOLS = {
       const before = {}; const after = {};
       GAME_WRITE_FIELDS.forEach(k => { if (a[k] !== undefined) { before[k] = g[k]; after[k] = a[k]; } });
       if (!Object.keys(after).length) throw new Error('No game field given to change.');
-      return { title: 'Game: ' + g.name, before, after, note: 'Live on https://devchazers.site/#games' };
+      return { title: 'Game: ' + g.name, before, after, note: 'Live on https://devchazers.site/games' };
     },
     async run(env, a) {
       const g = await getGame(env, a.game);
@@ -595,7 +595,7 @@ export const TOOLS = {
     async run(env, a) {
       const platforms = String(a.platforms || 'youtube').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
       const row = {
-        title: clip(a.title, 200), body: clip(a.body || '', 5000),
+        id: uid('post'), title: clip(a.title, 200), body: clip(a.body || '', 5000),
         hashtags: clip(a.hashtags || '', 300), language: clip(a.language || 'en', 8),
         platforms, status: 'draft', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
       };

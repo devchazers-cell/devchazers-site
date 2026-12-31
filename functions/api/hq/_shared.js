@@ -166,7 +166,9 @@ export async function unseal(env, str) {
 
 /* ------------------------------------------------------------- oauth state -- */
 async function hmac(env, msg) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(env.HQ_TOKEN_KEY || 'devchazers'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  /* No fallback key: a guessable one would let anyone forge a login state. */
+  if (String(env.HQ_TOKEN_KEY || '').length < 16) throw new Error('HQ_TOKEN_KEY is missing or too short (use 32+ random characters).');
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.HQ_TOKEN_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64e(await crypto.subtle.sign('HMAC', key, enc.encode(msg))).replace(/[+/=]/g, '');
 }
 export async function makeState(env, payload) {
@@ -242,6 +244,12 @@ export function originOf(request, env) {
   if (env.HQ_SITE_ORIGIN) return String(env.HQ_SITE_ORIGIN).replace(/\/$/, '');
   const u = new URL(request.url);
   return u.origin;
+}
+
+/** Where the browser lands after a connect flow. HQ_PANEL_PATH overrides it. */
+export function panelUrl(request, env, hash) {
+  const path = /^\/[a-z0-9/_-]*$/i.test(env.HQ_PANEL_PATH || '') ? env.HQ_PANEL_PATH : '/admin/';
+  return originOf(request, env) + path + (hash || '');
 }
 
 export function redirectUri(request, env, platform) {

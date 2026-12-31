@@ -392,7 +392,7 @@
             '<div class="hq-inline" style="margin-top:10px;gap:6px">' +
             '<button type="button" class="btn sm pri" data-a="edit">Edit</button>' +
             '<button type="button" class="btn sm" data-a="pub">' + (g.published ? 'Unpublish' : 'Publish') + '</button>' +
-            '<a class="btn sm" href="' + HQ.esc(DC.root + '#game/' + encodeURIComponent(g.slug)) + '" target="_blank" rel="noopener">View ↗</a>' +
+            '<a class="btn sm" href="' + HQ.esc(DC.root + 'games/' + encodeURIComponent(g.slug)) + '" target="_blank" rel="noopener">View ↗</a>' +
             '<button type="button" class="btn sm dng" data-a="del">Delete</button>' +
             '</div></div></article>';
         }).join('') + '</div>'
@@ -565,13 +565,12 @@
     root.innerHTML = ui.page(
       ui.head({
         title: 'Company Announcements',
-        sub: 'Studio news, release notes and notices. Announcements live in the HQ workspace until you optionally publish one as a website page.',
+        sub: 'Studio news, release notes and notices.',
         actions: '<a class="btn" href="#t/pages">' + HQ.icon('layers') + ' Website pages</a>' +
           '<button type="button" class="btn pri" data-a="new">' + HQ.icon('plus') + ' Create announcement</button>'
       }) +
       ui.note({
-        text: 'Announcements have no table in the current schema, so they are saved in this browser (HQ workspace). ' +
-          '<b>Publish as page</b> pushes the text into the existing Pages system, which the website already renders.'
+        text: 'Write it here first. <b>Publish on website</b> puts it on the News page of devchazers.site.'
       }) +
       '<div class="hq-stats">' +
       ui.stat({ label: 'Announcements', value: all.length, icon: 'megaphone', tone: 'p', na: !all.length }) +
@@ -593,7 +592,7 @@
             { t: 'Visibility', cell: a => ui.badge(a.is_public ? 'public' : 'private') + (a.featured ? ' <span class="bd o">Featured</span>' : '') },
             { t: 'Status', cell: a => ui.badge(annStatus(a)) },
             { t: '', cls: 'acts', cell: a => '<button type="button" class="btn sm" data-edit="' + a.id + '">Edit</button>' +
-              '<button type="button" class="btn sm" data-page="' + a.id + '">Publish as page</button>' +
+              '<button type="button" class="btn sm" data-page="' + a.id + '">Publish on website</button>' +
               '<button type="button" class="btn sm dng" data-del="' + a.id + '">Delete</button>' }
           ],
           rows: list,
@@ -662,7 +661,7 @@
     root.innerHTML = ui.page(
       ui.head({
         title: 'Blog Manager',
-        sub: 'Long-form articles with SEO fields and the same rich-text editor the Pages system uses. Publish straight into the existing Pages table when you are ready.',
+        sub: 'Write news and dev updates, then publish them on the website.',
         actions: '<button type="button" class="btn pri" data-a="new">' + HQ.icon('plus') + ' Create article</button>'
       }) +
       '<div class="hq-stats">' +
@@ -672,7 +671,7 @@
       ui.stat({ label: 'Categories', value: new Set(all.map(a => a.category).filter(Boolean)).size, icon: 'layers', tone: 'k', na: !all.length }) +
       '</div>' +
       ui.note({
-        text: 'Articles are stored in the HQ workspace. <b>Publish as page</b> hands the article to the existing Pages CMS, which already serves clean URLs like <code>/your-article-slug</code>.'
+        text: '<b>Publish on website</b> puts the article on the News page. Categories Update, Design and Guide appear there as dev updates.'
       }) +
       ui.card({
         tight: true,
@@ -686,7 +685,7 @@
             { t: 'Publish date', cls: 'nowrap', cell: a => HQ.esc(a.publish_at ? HQ.date(a.publish_at) : HQ.date(a.created_at)) },
             { t: 'Status', cell: a => ui.badge(a.status || 'draft') },
             { t: '', cls: 'acts', cell: a => '<button type="button" class="btn sm" data-edit="' + a.id + '">Edit</button>' +
-              '<button type="button" class="btn sm" data-page="' + a.id + '">Publish as page</button>' +
+              '<button type="button" class="btn sm" data-page="' + a.id + '">Publish on website</button>' +
               '<button type="button" class="btn sm dng" data-del="' + a.id + '">Delete</button>' }
           ],
           rows: all,
@@ -703,7 +702,7 @@
     });
     HQ.on(root, 'click', '[data-page]', async (e, b) => {
       const a = (await D.list('articles')).find(x => x.id === b.dataset.page); if (!a) return;
-      await publishAsPage({ title: a.title, body: a.content, image: a.image, slug: a.slug, seo_title: a.seo_title, seo_description: a.seo_description, kind: 'article' });
+      await publishAsPage({ title: a.title, body: a.content, image: a.image, slug: a.slug, seo_title: a.seo_title, seo_description: a.seo_description, category: a.category, kind: 'article' });
     });
 
     function editor(a) {
@@ -765,14 +764,16 @@
 
   /* shared: push HQ content into the real Pages table */
   async function publishAsPage(o) {
-    const ok = await HQ.confirm('Publish "' + (o.title || 'Untitled') + '" as a website page?', {
-      detail: 'This creates a real row in the pages table using the existing Pages system, so the article becomes reachable at /slug on the live site.',
-      ok: 'Publish page'
+    const ok = await HQ.confirm('Publish "' + (o.title || 'Untitled') + '" on the website?', {
+      detail: 'It goes live on the News page of the website straight away.',
+      ok: 'Publish'
     });
     if (!ok) return;
     try {
       const pages = await DC.listPages(true);
-      let slug = o.slug || HQ.slugify(o.title || 'page');
+      /* The website shows pages that start with news- or devlog- on its News page. */
+      const kind = /^(update|design|guide)$/i.test(o.category || '') ? 'devlog-' : 'news-';
+      let slug = kind + String(o.slug || HQ.slugify(o.title || 'page')).replace(/^(news|devlog)-/, '');
       if (pages.some(p => p.slug === slug)) slug = slug + '-' + Date.now().toString(36).slice(-4);
       const html = (o.image ? '<p><img src="' + HQ.esc(o.image) + '" alt=""></p>' : '') +
         (String(o.body || '').trim().startsWith('<') ? o.body : '<p>' + HQ.esc(o.body || '').replace(/\n/g, '</p><p>') + '</p>');
@@ -784,11 +785,11 @@
       }));
       D.log('page_published', o.title);
       HQ.modal({
-        title: 'Page published', size: 'sm',
-        body: '<div class="hq-note g">' + HQ.icon('check') + '<div class="grow">The ' + o.kind + ' is live at <b>/' + HQ.esc(slug) + '</b>.</div></div>' +
-          '<div class="hq-inline"><a class="btn pri" href="' + HQ.esc(DC.root + slug) + '" target="_blank" rel="noopener">Open page ↗</a>' +
+        title: 'Published', size: 'sm',
+        body: '<div class="hq-note g">' + HQ.icon('check') + '<div class="grow">The ' + o.kind + ' is live at <b>/news/' + HQ.esc(slug.replace(/^(news|devlog)-/, '')) + '</b>.</div></div>' +
+          '<div class="hq-inline"><a class="btn pri" href="' + HQ.esc(DC.root + 'news/' + slug.replace(/^(news|devlog)-/, '')) + '" target="_blank" rel="noopener">Open page ↗</a>' +
           '<button type="button" class="btn" data-copy>Copy URL</button></div>',
-        onMount(api) { api.q('[data-copy]').onclick = () => HQ.copy(location.origin.replace(/\/admin\/.*$/, '') + '/' + slug, 'Page URL copied'); }
+        onMount(api) { api.q('[data-copy]').onclick = () => HQ.copy(new URL(DC.root + 'news/' + slug.replace(/^(news|devlog)-/, ''), location.href).href, 'Page URL copied'); }
       });
     } catch (e) { HQ.toast('Could not publish page: ' + HQ.friendlyError(e), true); }
   }
@@ -818,13 +819,12 @@
       ui.head({
         title: 'Contact & Support',
         sub: 'Everything that reaches the studio from the website, with read / reply / archive states.',
-        actions: '<a class="btn" href="' + HQ.esc(DC.root) + '#contact" target="_blank" rel="noopener">' + HQ.icon('ext') + ' Website contact page</a>'
+        actions: '<a class="btn" href="' + HQ.esc(DC.root) + 'contact" target="_blank" rel="noopener">' + HQ.icon('ext') + ' Website contact page</a>'
       }) +
       (probe.ok ? ui.note({ tone: 'g', icon: 'check', title: 'Message store connected.', text: '<code>contact_messages</code> responded with ' + HQ.nf(probe.count) + ' row(s).' })
         : ui.note({
           tone: 'w', icon: 'info', title: 'No submission store yet.',
-          text: 'The public contact form currently opens the visitor\'s mail app with <code>mailto:</code> (see <code>js/site.js</code>), so submissions never reach a database. ' +
-            'Create the <code>contact_messages</code> table from <b>hq-optional-schema.sql</b> and point the form at it — this inbox lights up with zero UI changes.'
+          text: 'The table <code>contact_messages</code> could not be read. Run the HQ database file in Supabase once, and messages from the website contact form will appear here.'
         })) +
       '<div class="hq-stats">' +
       ui.stat({ label: 'Open messages', value: all.filter(m => m.status !== 'archived').length, icon: 'bell', tone: 'p', na: !all.length }) +
@@ -852,7 +852,7 @@
           rows: active.rows,
           empty: ui.empty({
             icon: 'bell', title: 'No messages in this view',
-            text: probe.ok ? 'Nothing matches this tab yet.' : 'Nothing can arrive until the site posts to a store. Add <code>contact_messages</code> and wire the form — the UI is already built.',
+            text: probe.ok ? 'Nothing matches this tab yet.' : 'Messages from the website contact form will appear here once the table exists.',
             action: '<a class="btn" href="#t/pages">' + HQ.icon('layers') + ' Contact page settings</a>'
           })
         })

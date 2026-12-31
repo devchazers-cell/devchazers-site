@@ -19,8 +19,11 @@ $('#ncs').innerHTML = CONFIG.news.map(n => `<div class="nc"><div class="im">${n.
 
 const thumb = (g, i = 0) => (g.screenshots && g.screenshots[0]) ? `background-image:url('${esc(DC.img(g.screenshots[0].url))}')` : `background:${grads[i % 3]}`;
 const iconHtml = (g, c = '') => g.icon_url ? `<img class="gico ${c}" src="${esc(DC.img(g.icon_url))}" alt="" loading="lazy">` : `<span class="gico ph ${c}">${esc((g.name || '?')[0])}</span>`;
-const dlBtn = g => g.status === 'available' && g.apk_url ? `<a class="pill w" href="${esc(DC.apkHref(g.apk_url))}" target="_blank" rel="noopener">⬇ Download APK</a>` : `<span class="pill dis">Coming Soon</span>`;
-const playBtn = g => g.play_url ? `<a class="pill" href="${esc(g.play_url)}" target="_blank" rel="noopener">Google Play</a>` : '';
+/* Main button: APK if there is one, else Google Play, else Coming Soon. */
+const playLink = (g, c = '') => `<a class="pill${c}" href="${esc(g.play_url)}" target="_blank" rel="noopener">Google Play</a>`;
+const playIsMain = g => g.status === 'available' && !g.apk_url && !!g.play_url;
+const dlBtn = g => g.status === 'available' && g.apk_url ? `<a class="pill w" href="${esc(DC.apkHref(g.apk_url))}" target="_blank" rel="noopener">⬇ Download APK</a>` : playIsMain(g) ? playLink(g, ' w') : `<span class="pill dis">Coming Soon</span>`;
+const playBtn = g => g.play_url && !playIsMain(g) ? playLink(g) : '';
 
 function renderPolicyLinks() {
   /* Admin → Privacy Policies keeps a list in site_settings.privacy_policies.
@@ -106,7 +109,7 @@ function renderGame(slug) {
   <div class="thumbs" id="gthumbs">${shots.map((s, i) => `<img src="${esc(s)}" alt="" loading="lazy" class="${i ? '' : 'on'}" data-i="${i}">`).join('')}</div>` : ''}
   <h3>About this game</h3><p class="desc">${esc(g.full_desc || g.short_desc)}</p>
   <div class="row">${dlBtn(g)}${playBtn(g)}</div>
-  <p class="muted" style="font-size:12px;margin-top:14px">APK files are hosted on Google Drive. Allow installs from your browser when your phone asks.</p>`;
+  ${g.apk_url ? '<p class="muted" style="font-size:12px;margin-top:14px">APK files are hosted on Google Drive. Allow installs from your browser when your phone asks.</p>' : ''}`;
   if (shots.length) {
     $('#gp').onclick = () => showShot(cur - 1); $('#gn').onclick = () => showShot(cur + 1);
     $('#gmain').onclick = () => { $('#lbimg').src = shots[cur]; $('#lb').classList.add('open'); };

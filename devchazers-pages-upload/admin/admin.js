@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const OK = ['image/png', 'image/jpeg', 'image/webp'], ICON_MAX = 1 << 20, SHOT_MAX = 3 << 20, MEDIA_MAX = 5 << 20, MAX_SHOTS = 10;
+const OK = ['image/png', 'image/jpeg', 'image/webp'], ICON_MAX = 1 << 20, SHOT_MAX = 3 << 20, RAW_MAX = 20 << 20, MEDIA_MAX = 5 << 20, MAX_SHOTS = 10;
 let games = [], pages = [], media = [], editingGame = null, editingPage = null;
 let icon = null, shots = [], removedPaths = [];
 
@@ -15,6 +15,19 @@ function confirmBox(msg) {
     $('#cno').onclick = () => { $('#conf').hidden = true; r(false); };
   });
 }
+/* Phones take huge pictures. Shrink them here so the website stays fast. */
+async function shrink(file, side, max) {
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/webp', .84));
+    if (b && b.type === 'image/webp' && b.size < file.size) file = new File([b], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' });
+  } catch (e) { /* keep the original picture */ }
+  return file.size > max ? null : file;
+}
+/* News and dev updates are pages whose address starts with news- or devlog-. */
+const publicPath = slug => { const m = /^(?:news|devlog)-(.+)$/.exec(slug || ''); return m ? '/news/' + m[1] : '/' + (slug || ''); };
 const slugify = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const httpUrl = (u, host) => { try { const x = new URL(u); return x.protocol === 'https:' && (!host || host.test(x.hostname)); } catch { return false; } };
 const siteOrigin = () => location.origin.replace(/\/admin\/?$/, '') || '';
@@ -181,9 +194,9 @@ function openGameEditor(g) {
     $('#sc').textContent = (g.short_desc || '').length + '/160';
     icon = g.icon_url ? { url: g.icon_url, path: g.icon_path } : null;
     shots = (g.screenshots || []).map(s => ({ ...s }));
-    $('#gpreview').href = '../#game/' + encodeURIComponent(g.slug);
+    $('#gpreview').href = '/games/' + encodeURIComponent(g.slug);
   } else {
-    $('#gpreview').href = '../#games';
+    $('#gpreview').href = '/games';
   }
   drawGamePrev();
   $('#geditor').hidden = false;
@@ -206,20 +219,24 @@ function checkFile(f, max) {
   if (f.size > max) return `“${f.name}” is larger than ${Math.round(max / 1048576)} MB.`;
   return '';
 }
-F('icon').onchange = e => {
+F('icon').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (!OK.includes(f.type)) return toast('Icon must be PNG, JPG or WebP.', true);
-  if (f.size > ICON_MAX) return toast('Icon max 1 MB.', true);
+  if (f.size > RAW_MAX) return toast('That picture is larger than 20 MB.', true);
+  const small = await shrink(f, 512, ICON_MAX);
+  if (!small) return toast('That icon is still larger than 1 MB. Use a smaller picture.', true);
   if (icon && icon.path && !icon.file) removedPaths.push(icon.path);
-  icon = { url: URL.createObjectURL(f), path: '', file: f }; drawGamePrev();
+  icon = { url: URL.createObjectURL(small), path: '', file: small }; drawGamePrev();
 };
-F('shots').onchange = e => {
+F('shots').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = '';
   for (const f of fs) {
     if (!OK.includes(f.type)) { toast(`${f.name}: use PNG/JPG/WebP`, true); continue; }
-    if (f.size > SHOT_MAX) { toast(`${f.name}: max 3 MB`, true); continue; }
+    if (f.size > RAW_MAX) { toast(`${f.name}: larger than 20 MB`, true); continue; }
     if (shots.length >= MAX_SHOTS) { toast('Max 10 screenshots', true); break; }
-    shots.push({ url: URL.createObjectURL(f), path: '', file: f });
+    const small = await shrink(f, 1600, SHOT_MAX);
+    if (!small) { toast(`${f.name}: still larger than 3 MB`, true); continue; }
+    shots.push({ url: URL.createObjectURL(small), path: '', file: small });
   }
   drawGamePrev();
 };
@@ -275,7 +292,7 @@ function renderPages() {
   $('#plist').innerHTML = list.length ? list.map(p => `
     <div class="ci" data-id="${esc(p.id)}">
       <div class="ph">P</div>
-      <div class="inf"><b>${esc(p.title)}</b><span>/${esc(p.slug)}</span>
+      <div class="inf"><b>${esc(p.title)}</b><span>${esc(publicPath(p.slug))}</span>
         <div><span class="bd ${p.status === 'published' ? 'g' : 'm'}">${p.status}</span>
         <span class="bd ${p.visibility === 'public' ? 'g' : 'r'}">${p.visibility}</span></div></div>
       <div class="acts">
@@ -298,7 +315,7 @@ $('#plist').onclick = async e => {
       await reloadPages(); await reloadDash();
     }
     if (b.dataset.a === 'copy') {
-      const url = `${location.origin.replace(/\/admin\/?$/, '')}/${p.slug}`;
+      const url = location.origin + publicPath(p.slug);
       await navigator.clipboard.writeText(url); toast('Copied: ' + url);
     }
     if (b.dataset.a === 'del' && await confirmBox(`Delete page “${p.title}”?`)) {
@@ -317,6 +334,8 @@ function openPageEditor(p) {
   $('#p_slug').readOnly = false;
   $('#ptitle').textContent = p ? 'Edit: ' + p.title : 'New Page';
   $('#perr').textContent = '';
+  $('#p_type').value = ((p && /^(news|devlog)-/.exec(p.slug)) || [''])[0];
+  $('#p_type').disabled = !!p && ['privacy-policy', 'terms'].includes(p.slug);
   if (p) {
     $('#p_title').value = p.title;
     $('#p_slug').value = p.slug;
@@ -326,20 +345,21 @@ function openPageEditor(p) {
     $('#p_seo_title').value = p.seo_title || '';
     $('#p_seo_desc').value = p.seo_description || '';
     $('#p_content').innerHTML = p.content || '';
-    $('#ppreview').href = '../' + p.slug;
+    $('#ppreview').href = publicPath(p.slug);
   } else {
     $('#ppreview').href = '../';
   }
   $('#peditor').hidden = false;
   $('#peditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-$('#p_title').oninput = () => { if (!editingPage && !$('#p_slug').dataset.touched) $('#p_slug').value = slugify($('#p_title').value); };
+$('#p_title').oninput = () => { if (!editingPage && !$('#p_slug').dataset.touched) $('#p_slug').value = $('#p_type').value + slugify($('#p_title').value); };
+$('#p_type').onchange = () => { $('#p_slug').value = $('#p_type').value + $('#p_slug').value.replace(/^(news|devlog)-/, ''); };
 $('#p_slug').oninput = () => { $('#p_slug').dataset.touched = '1'; };
 $('#pcancel').onclick = closePageEditor;
 $('#pcopy').onclick = async () => {
   const slug = ($('#p_slug').value || '').trim();
   if (!slug) return toast('Set a slug first', true);
-  const url = `${location.origin.replace(/\/admin\/?$/, '')}/${slug}`;
+  const url = location.origin + publicPath(slug);
   try { await navigator.clipboard.writeText(url); toast('Copied: ' + url); } catch { toast(url); }
 };
 /* toolbar */
@@ -365,6 +385,9 @@ $('#pf').onsubmit = async e => {
   const title = $('#p_title').value.trim();
   let slug = ($('#p_slug').value || '').trim().toLowerCase();
   if (!title) return err.textContent = 'Title required.';
+  const kind = $('#p_type').value;
+  if (kind && !slug.startsWith(kind)) slug = kind + slug.replace(/^(news|devlog)-/, '');
+  if (['games', 'news', 'studio', 'support', 'contact', 'remove-ads', 'admin', 'api', 'about', 'privacy', 'home', 'downloads', 'help', 'blog', 'company'].includes(slug)) return err.textContent = 'The website already uses this address. Choose another.';
   if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return err.textContent = 'Invalid slug.';
   if (!editingPage && pages.some(p => p.slug === slug)) return err.textContent = 'Slug already used.';
   const row = {
@@ -428,6 +451,7 @@ async function loadSettingsForms() {
     $('#a_pub').value = s.admob_publisher_id || '';
     $('#a_txt').value = s.ads_txt || '';
     updateAdsStatus(s.ads_txt || '');
+    checkLiveAds(s.ads_txt || '', s.admob_publisher_id || '');
     $('#seo_title').value = s.homepage_title || '';
     $('#seo_desc').value = s.homepage_description || '';
     $('#seo_og').value = s.og_image_url || '';
@@ -447,6 +471,15 @@ async function loadSettingsForms() {
     $('#s_show_news').checked = s.show_news !== 'false';
     $('#s_show_support').checked = s.show_support !== 'false';
   } catch (e) { toast(e.message, true); }
+}
+/* The saved AdMob ID and the live file must match, or ads may not pay. */
+async function checkLiveAds(txt, pub) {
+  try {
+    const live = await (await fetch('/app-ads.txt', { cache: 'no-store' })).text();
+    const id = s => (/pub-\d{10,}/.exec(s) || [])[0] || '';
+    const a = id(live), b = id(pub) || id(txt);
+    if (a && b && a !== b) $('#a_status').textContent = `Check this: the live app-ads.txt uses ${a}, but the ID saved here is ${b}.\nOpen AdMob > Account to see which one is yours. The wrong ID can stop your ad income.`;
+  } catch (e) { /* the live file could not be read */ }
 }
 function updateAdsStatus(txt) {
   const lines = (txt || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
