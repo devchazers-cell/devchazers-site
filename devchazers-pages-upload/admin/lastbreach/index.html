@@ -72,6 +72,9 @@ summary { cursor: pointer; color: var(--soft); font-size: 13px; }
 #gate p { color: var(--soft); margin: 10px 0 22px; }
 #gate button { background: #c01f2a; border-color: #c01f2a; color: #fff; font-weight: 600; padding: 12px 22px; }
 .note { border: 1px solid #7a5a1c; background: #2a200d; color: #ffdf9b; border-radius: 8px; padding: 11px 14px; margin-top: 16px; }
+.note.bad { border-color: #a3222c; background: #3a0d12; color: #ffc9cc; }
+.rows.wide .row { grid-template-columns: 118px 1fr 190px; }
+.rows .row .track.full { background: var(--track); border-radius: 0 4px 4px 0; overflow: hidden; }
 .busy { opacity: .45; }
 .empty { color: var(--soft); padding: 18px 0; }
 [hidden] { display: none !important; }
@@ -103,7 +106,9 @@ summary { cursor: pointer; color: var(--soft); font-size: 13px; }
   </div>
   <main id="body">
     <div class="tiles" id="tiles"></div>
+    <p class="note bad" id="limitNote" hidden></p>
     <div class="grid">
+      <section class="card wide"><div class="head"><div><h2>FREE LIMIT OF FIREBASE TODAY</h2><p class="soft">An estimate. Only phones with the new version count. The exact numbers are in Firebase under Usage.</p></div></div><div class="rows wide" id="limits"></div></section>
       <section class="card"><div class="head"><div><h2>PLAYERS EACH DAY</h2><p class="soft">Phones that opened the game</p></div></div><div id="players"></div></section>
       <section class="card"><div class="head"><div><h2>MATCHES EACH DAY</h2><p class="soft">Started matches</p></div><div class="legend"><span><i style="background:var(--red)"></i>Against bots</span><span><i style="background:var(--blue)"></i>Multiplayer</span></div></div><div id="matches"></div></section>
       <section class="card wide"><div class="head"><div><h2>ADS</h2><p class="soft">What happened at each place with an ad. The ad between matches comes by itself, without a button. Money is in AdMob.</p></div></div><div class="scroll" id="ads"></div></section>
@@ -217,7 +222,26 @@ function table(place, head, rows, main = -1) {
   t.append(top, body); $(place).replaceChildren(t);
 }
 
+// What the phones counted themselves. The rules of the database read a little as well, so a tenth is added.
+const LIMITS = [["Reads", "fb_r", 50000], ["Writes", "fb_w", 20000]];
+
+function limits() {
+  const today = data.days[dayName(0)] || {};
+  let most = 0;
+  $("limits").replaceChildren(...LIMITS.map(([name, field, limit]) => {
+    const used = (today[field] || 0) * 1.1, share = used / limit, row = el("div", undefined, "row"), track = el("div", undefined, "track full"), fill = el("div", undefined, "fill");
+    most = Math.max(most, share);
+    fill.style.width = Math.min(1, share) * 100 + "%"; if (used) track.append(fill);
+    row.append(el("span", name), track, el("span", Math.round(share * 100) + "%  of " + num(limit), "val"));
+    return row;
+  }));
+  $("limitNote").hidden = most < 0.8;
+  $("limitNote").textContent = most >= 1 ? "The free limit of today is probably used up. Friends and saves wait until it opens again at 1 pm (noon in summer). Matches go on."
+    : "More than 80% of today's free limit is used. When it is full, friends and saves wait until 1 pm (noon in summer). Matches go on.";
+}
+
 function draw() {
+  limits();
   const list = [];
   for (let i = days - 1; i >= 0; i--) { const day = dayName(i); list.push({ ...(data.days[day] || {}), day }); }
   const sum = field => list.reduce((s, d) => s + (d[field] || 0), 0), total = field => Math.max(0, data.total[field] || 0);
@@ -280,7 +304,7 @@ function sample() {
   let s = 7; const rnd = (a, b) => { s = (s * 16807) % 2147483647; return Math.round(a + (b - a) * s / 2147483647); };
   const out = { ids: 1284, online: 17, days: {}, total: { rank_0: 612, rank_1: 341, rank_2: 198, rank_3: 90, rank_4: 31, rank_5: 12, level_0: 640, level_1: 402, level_2: 181, level_3: 61 } };
   for (let i = 0; i < 30; i++) {
-    const a = rnd(60, 110) + (30 - i) * 4, bot = a * rnd(3, 5), duo = rnd(20, 60) + (30 - i), d = out.days[dayName(i)] = { active: a, fresh: rnd(12, 45), opens: a * 2, bot, duo, duo_players: rnd(20, 50), bot_left: Math.round(bot / rnd(6, 11)), duo_left: rnd(2, 9), secs: (bot + 2 * duo) * 170 };
+    const a = rnd(60, 110) + (30 - i) * 4, bot = a * rnd(3, 5), duo = rnd(20, 60) + (30 - i), d = out.days[dayName(i)] = { active: a, fb_r: a * 130, fb_w: a * 42, fresh: rnd(12, 45), opens: a * 2, bot, duo, duo_players: rnd(20, 50), bot_left: Math.round(bot / rnd(6, 11)), duo_left: rnd(2, 9), secs: (bot + 2 * duo) * 170 };
     const all = bot + duo; d.map_0_n = Math.round(all * .42); d.map_0_d = Math.round(all * .13); d.map_2_d = Math.round(all * .3); d.map_2_n = Math.round(all * .07); d.map_1_d = all - d.map_0_n - d.map_0_d - d.map_2_d - d.map_2_n;
     GUNS.forEach((_, g) => { const w = g < 6 ? 90 : rnd(1, 22); d[`gun_${g}_m`] = rnd(w / 2, w); d[`gun_${g}_k`] = d[`gun_${g}_m`] * rnd(2, 5); if (g > 5) d[`gun_${g}_b`] = rnd(0, 3); });
     CHARACTERS.forEach((_, c) => d[`char_${c}_m`] = rnd(5, c ? 50 : 160));

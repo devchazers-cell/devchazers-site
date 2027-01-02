@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Delete your LAST BREACH account</title>
+<meta name="description" content="How to delete your LAST BREACH account and everything that is stored with it.">
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="../page.css">
+</head>
+<body>
+<main>
+  <img src="../icon.png" alt="">
+  <h1 id="title">DELETE YOUR LAST BREACH ACCOUNT</h1>
+  <div id="how">
+    <p>This removes your name, player ID, level, coins, guns, rank, friends and your Google login from our server. It happens at once and cannot be taken back.</p>
+    <p><b>In the game:</b> Settings, Account, Delete Account.</p>
+    <p><b>Without the game:</b> log in here with the Google account you used in the game.</p>
+    <button class="go" id="login">CONTINUE WITH GOOGLE</button>
+    <p class="small">You played as a guest? Delete the account in the game, or send your 8 digit player ID to <a href="mailto:devchazers@gmail.com?subject=Delete%20my%20LAST%20BREACH%20account">devchazers@gmail.com</a> and we delete it within 30 days. Added up game statistics without names stay. <a href="/privacy-policy-last-breach">Privacy policy</a></p>
+  </div>
+  <div id="sure" hidden>
+    <p id="who"></p>
+    <button class="go" id="yes">DELETE FOREVER</button>
+    <button class="go quiet" id="no">KEEP MY ACCOUNT</button>
+  </div>
+  <p id="text" hidden></p>
+</main>
+<script>
+const KEY = "AIzaSyA3mbf3CPVsUDL6H-HlBQqd_PJQ7wFV3_8", CLIENT = "752249780937-efp7d1v01k2rh0hmdsp1ccd79mmeqmk0.apps.googleusercontent.com";
+const BASE = "projects/last-breach/databases/(default)/documents", STORE = "https://firestore.googleapis.com/v1/", PEOPLE = "https://identitytoolkit.googleapis.com/v1/accounts:";
+const $ = id => document.getElementById(id);
+const show = (id, title, text) => { for (const one of ["how", "sure", "text"]) $(one).hidden = one !== id; $("title").textContent = title; if (text) $("text").textContent = text; };
+const send = async (url, body, token) => {
+  const answer = await fetch(url, { method: body ? "POST" : "GET", headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: "Bearer " + token } : {}) }, body: body && JSON.stringify(body) });
+  if (!answer.ok && answer.status !== 404) throw new Error(answer.status);
+  return answer.status === 404 ? null : answer.json();
+};
+
+$("login").onclick = () => {
+  const state = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem("state", state);
+  location.href = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + CLIENT + "&redirect_uri=" + encodeURIComponent(location.origin + "/lastbreach/delete/")
+    + "&response_type=token&scope=openid%20email&prompt=select_account&state=" + state;
+};
+$("no").onclick = () => show("text", "NOTHING WAS DELETED", "Your account is still there. You can close this page.");
+
+const answer = new URLSearchParams(location.hash.slice(1)), proof = answer.get("access_token");
+history.replaceState(null, "", location.pathname);
+if (proof && answer.get("state") && answer.get("state") === sessionStorage.getItem("state")) find(proof).catch(failed);
+sessionStorage.removeItem("state");
+
+function failed(error) { console.error(error); show("text", "THAT DID NOT WORK", "Please open the page again in a few minutes. If it still does not work, write to devchazers@gmail.com."); }
+
+async function find(proof) {
+  show("text", "ONE MOMENT", "Looking for your account.");
+  const me = await send(PEOPLE + "signInWithIdp?key=" + KEY, { postBody: "access_token=" + encodeURIComponent(proof) + "&providerId=google.com", requestUri: "https://last-breach.firebaseapp.com", returnSecureToken: true });
+  if (me.isNewUser) {
+    await send(PEOPLE + "delete?key=" + KEY, { idToken: me.idToken });
+    return show("text", "NO ACCOUNT FOUND", "No LAST BREACH account belongs to this Google account, so nothing is stored.");
+  }
+  const player = await send(STORE + BASE + "/players/" + me.localId, null, me.idToken), field = player?.fields || {};
+  $("who").textContent = player ? "Player " + (field.name?.stringValue || "") + ", level " + (field.level?.integerValue || 1) + ", ID " + (field.code?.stringValue || "") : "Your Google login for LAST BREACH";
+  show("sure", "DELETE THIS ACCOUNT?");
+  $("yes").onclick = () => { $("yes").disabled = true; remove(me, field.code?.stringValue).catch(failed); };
+}
+
+async function remove(me, code) {
+  const gone = [];
+  for (const [where, name, op] of [["friends", "members", "ARRAY_CONTAINS"], ["requests", "to", "EQUAL"], ["requests", "from", "EQUAL"]]) {
+    const rows = await send(STORE + BASE + ":runQuery", { structuredQuery: { from: [{ collectionId: where }], where: { fieldFilter: { field: { fieldPath: name }, op, value: { stringValue: me.localId } } }, limit: 200 } }, me.idToken);
+    for (const row of rows) if (row.document) gone.push(row.document.name);
+  }
+  gone.push(...["invites/", "saves/", "players/"].map(name => BASE + "/" + name + me.localId));
+  if (code) gone.push(BASE + "/codes/" + code);
+  await send(STORE + BASE + ":commit", { writes: gone.map(name => ({ delete: name })) }, me.idToken);
+  await send(PEOPLE + "delete?key=" + KEY, { idToken: me.idToken });
+  show("text", "YOUR ACCOUNT IS DELETED", "Everything that was stored with it is gone. Thank you for playing.");
+}
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ const PUBLIC_KEYS = /^(hq_(banner|popup|maintenance)_|hq_download_counter$)/;
 export async function onRequest(context) {
   const { request, env, next } = context, url = new URL(request.url);
   if (!['GET', 'HEAD'].includes(request.method)) return next();
-  if (/^\/(api|admin|js|css|img|fonts|logo)(\/|$)/.test(url.pathname) || (/\.[a-z0-9]{2,5}$/i.test(url.pathname) && url.pathname !== '/index.html')) return next();
+  if (/^\/(api|admin|js|css|img|fonts|logo|lastbreach)(\/|$)/.test(url.pathname) || (/\.[a-z0-9]{2,5}$/i.test(url.pathname) && url.pathname !== '/index.html')) return next();
   const r = route(url.pathname);
   if (r.type === 'moved') return new Response(null, { status: 301, headers: { location: r.to + url.search } });
   const file = await env.ASSETS.fetch(new URL('/', url));

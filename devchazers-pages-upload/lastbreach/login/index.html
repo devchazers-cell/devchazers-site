@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>LAST BREACH login</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="../page.css">
+</head>
+<body>
+<main>
+  <img src="../icon.png" alt="">
+  <h1 id="title">ONE MOMENT</h1>
+  <p id="text">LAST BREACH</p>
+  <a class="go" id="back" hidden>BACK TO THE GAME</a>
+  <button class="go quiet" id="copy" hidden>COPY FOR THE UNITY EDITOR</button>
+</main>
+<script>
+// Google sends its answer behind the # of the address, so it never reaches a server. This page only hands it to the
+// game on the same phone, and keeps nothing.
+const $ = id => document.getElementById(id);
+const answer = new URLSearchParams(location.hash.slice(1));
+const state = answer.get("state") || "", token = answer.get("access_token") || "", phone = /Android/i.test(navigator.userAgent);
+history.replaceState(null, "", location.pathname);
+const say = (title, text) => { $("title").textContent = title; $("text").textContent = text; };
+
+if (!/^(editor-)?[a-f0-9]{32}$/.test(state)) say("NOTHING TO DO HERE", "This page belongs to the login of LAST BREACH. Open the game and tap Continue with Google.");
+else {
+  const parts = "state=" + state + (token ? "&access_token=" + encodeURIComponent(token) : "");
+  say(token ? "YOU ARE LOGGED IN" : "LOGIN CANCELLED", "Go back to the game.");
+  if (state.startsWith("editor-")) {
+    $("copy").hidden = false;
+    $("copy").onclick = async () => { await navigator.clipboard.writeText("lastbreach-login:" + parts); say("COPIED", "Go back to Unity."); };
+  } else if (phone) {
+    // The name of the app is in the link, so no other app can receive it.
+    const link = "intent://login?" + parts + "#Intent;scheme=lastbreach;package=com.devchazers.lastbreach;end";
+    $("back").href = link;
+    $("back").hidden = false;
+    location.href = link;
+  } else say("OPEN THE GAME ON YOUR PHONE", "This login only works on the phone where the game asked for it.");
+}
+</script>
+</body>
+</html>
