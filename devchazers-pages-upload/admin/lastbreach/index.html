@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>LAST BREACH reports</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: Oswald; src: url(oswald.ttf); font-weight: 700; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --page: #0b0a0b; --card: #151314; --edge: #2a2527; --grid: #2a2728; --track: #221e20;
+  --ink: #f2efef; --soft: #a8a0a2; --red: #ea2e39; --blue: #338ced;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(1100px 420px at 50% -160px, #4a0d1399, transparent) no-repeat, var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+h1, h2, .num { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; }
+h1 { font-size: 26px; letter-spacing: .04em; margin: 0; line-height: 1.1; }
+h2 { font-size: 18px; letter-spacing: .03em; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+button:hover { border-color: #5b4b4f; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 22px 18px 60px; }
+header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+header img { width: 46px; height: 46px; border-radius: 9px; }
+header .who { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--soft); font-size: 13px; }
+.soft { color: var(--soft); font-size: 13px; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 16px; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; color: var(--soft); }
+.seg button + button { border-left: 1px solid var(--edge); }
+.seg button[aria-pressed=true] { background: #c01f2a; color: #fff; }
+.seg.small button { padding: 5px 11px; font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.tile, .card { background: var(--card); border: 1px solid var(--edge); border-radius: 10px; }
+.tile { padding: 14px 16px; min-width: 0; }
+.tile .num { font-size: 34px; line-height: 1.15; }
+.tile .name { color: var(--soft); font-size: 13px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.card { padding: 18px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.legend { display: flex; gap: 16px; color: var(--soft); font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--soft); font: 12px system-ui, "Segoe UI", sans-serif; }
+.hit { fill: transparent; }
+.col:hover .mark, .col:focus .mark { filter: brightness(1.25); }
+.col:focus { outline: none; }
+.rows { display: grid; gap: 9px; }
+.row { display: grid; grid-template-columns: 118px 1fr 62px; align-items: center; gap: 10px; border-radius: 4px; }
+.row .track { height: 14px; }
+.row .fill { height: 100%; background: var(--red); border-radius: 0 4px 4px 0; min-width: 2px; }
+.row:hover .fill { filter: brightness(1.25); }
+.row .val { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--soft); font-weight: 500; font-size: 13px; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+td.main { font-weight: 700; }
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--soft); font-size: 13px; }
+#tip { position: fixed; z-index: 5; pointer-events: none; background: #050505; border: 1px solid #4a3f42; border-radius: 7px; padding: 8px 11px; font-size: 13px; display: none; max-width: 240px; }
+#tip b { font-size: 15px; } #tip div { color: var(--soft); } #tip .line i { display: inline-block; width: 12px; height: 3px; margin-right: 7px; vertical-align: middle; }
+#gate { max-width: 430px; margin: 13vh auto 0; text-align: center; padding: 34px 28px; }
+#gate img { width: 84px; border-radius: 17px; margin-bottom: 16px; }
+#gate p { color: var(--soft); margin: 10px 0 22px; }
+#gate button { background: #c01f2a; border-color: #c01f2a; color: #fff; font-weight: 600; padding: 12px 22px; }
+.note { border: 1px solid #7a5a1c; background: #2a200d; color: #ffdf9b; border-radius: 8px; padding: 11px 14px; margin-top: 16px; }
+.busy { opacity: .45; }
+.empty { color: var(--soft); padding: 18px 0; }
+[hidden] { display: none !important; }
+@media (max-width: 960px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr; } .wrap { padding: 16px 12px 40px; } .card { padding: 15px 13px; } .row { grid-template-columns: 98px 1fr 52px; } header .who { margin-left: 0; width: 100%; } svg text { font-size: 17px; } }
+</style>
+</head>
+<body>
+<section id="gate" class="card" hidden>
+  <img src="icon.png" alt="">
+  <h1>LAST BREACH REPORTS</h1>
+  <p id="gateText">Only the owner of the game can open this page.</p>
+  <button id="signIn">Sign in with Google</button>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <img src="icon.png" alt="">
+    <div><h1>LAST BREACH</h1><span class="soft">Game reports</span></div>
+    <div class="who"><span id="who"></span><button id="signOut">Sign out</button></div>
+  </header>
+  <p class="note" id="note" hidden></p>
+  <div class="bar">
+    <div class="seg" id="range" role="group" aria-label="Time">
+      <button data-days="1">Today</button><button data-days="7">7 days</button><button data-days="30">30 days</button>
+    </div>
+    <button id="refresh">Refresh</button>
+    <span class="soft" id="when"></span>
+  </div>
+  <main id="body">
+    <div class="tiles" id="tiles"></div>
+    <div class="grid">
+      <section class="card"><div class="head"><div><h2>PLAYERS EACH DAY</h2><p class="soft">Phones that opened the game</p></div></div><div id="players"></div></section>
+      <section class="card"><div class="head"><div><h2>MATCHES EACH DAY</h2><p class="soft">Started matches</p></div><div class="legend"><span><i style="background:var(--red)"></i>Against bots</span><span><i style="background:var(--blue)"></i>Multiplayer</span></div></div><div id="matches"></div></section>
+      <section class="card wide"><div class="head"><div><h2>ADS</h2><p class="soft">What happened at each place with an ad. The ad between matches comes by itself, without a button. Money is in AdMob.</p></div></div><div class="scroll" id="ads"></div></section>
+      <section class="card"><div class="head"><div><h2>MAPS</h2><p class="soft">Matches on each map</p></div></div><div class="rows" id="maps"></div></section>
+      <section class="card"><div class="head"><div><h2>HOW MATCHES ENDED</h2><p class="soft">Left means before the result</p></div></div><div class="scroll" id="ends"></div></section>
+      <section class="card"><div class="head"><div><h2>GUNS</h2><p class="soft" id="gunLine"></p></div><div class="seg small" id="gunKind" role="group" aria-label="Guns by"><button data-kind="m">Used</button><button data-kind="k">Kills</button><button data-kind="b">Bought</button></div></div><div class="rows" id="guns"></div><details><summary>All guns in a table</summary><div class="scroll" id="gunTable"></div></details></section>
+      <section class="card"><div class="head"><div><h2>CHARACTERS</h2><p class="soft">Matches played with each one</p></div></div><div class="rows" id="characters"></div></section>
+      <section class="card"><div class="head"><div><h2>RANKS</h2><p class="soft">Players in each rank now, all time</p></div></div><div class="rows" id="ranks"></div></section>
+      <section class="card"><div class="head"><div><h2>LEVELS</h2><p class="soft">Players in each group now, all time</p></div></div><div class="rows" id="levels"></div></section>
+      <section class="card wide"><details><summary>Every day in a table</summary><div class="scroll" id="dayTable"></div></details></section>
+    </div>
+  </main>
+</div>
+<div id="tip" role="status"></div>
+
+<script type="module">
+// The names follow the order of the lists in the game.
+const MAPS = ["Cinder Yard", "Training Ground", "Jungle Ruins"];
+const RANKS = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Legend"];
+const LEVELS = ["Level 1 to 4", "Level 5 to 9", "Level 10 to 19", "Level 20 and up"];
+const ADS = ["Double coins", "Extra room", "Free coins", "Between matches"];
+const CHARACTERS = ["Breacher", "Drifter", "Surfer", "Rebel", "Rancher", "Foreman", "Scout", "Riot", "Agent", "Astro", "King"];
+const GUNS = "RIFLE,PISTOL,SMG,SHOTGUN,REVOLVER,SNIPER,CROW,DUST,WARDEN,WASP,SPARK,PIKE,RUSTLER,OUTLAW,COYOTE,STUBBY,SALOON,BOULDER,TIMBER,FORESTER,MEADOW,TWIN JAW,KNUCKLE,BUZZ,SWARM,FERRET,ADDER,LOCUST,JACKAL,EMBER,CINDER,NOMAD,OBSIDIAN,FALCON,MONGREL,GREMLIN,HAMMERHEAD,ORCA,MANTIS,PINE,GLACIER,MOSS,NIGHTFALL,COLOSSUS,WALNUT".split(",");
+const FIREBASE = { apiKey: "AIzaSyA3mbf3CPVsUDL6H-HlBQqd_PJQ7wFV3_8", authDomain: "last-breach.firebaseapp.com", projectId: "last-breach" };
+const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+const DEMO = new URLSearchParams(location.search).has("demo");
+
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const svg = (tag, set = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
+const num = n => Math.round(n).toLocaleString("en-US");
+const percent = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
+
+let days = 7, gunKind = "m", data = null, load = null;
+
+// A day of the report starts at midnight in Pakistan, as in the game.
+const dayName = back => new Date(Date.now() + 5 * 3600e3 - back * 864e5).toISOString().slice(0, 10);
+const shortDay = day => new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+// ---------- Drawing ----------
+
+function tip(target, title, lines) {
+  const show = (x, y) => {
+    const t = $("tip"); t.replaceChildren(el("div", title));
+    for (const [value, name, color] of lines) {
+      const line = el("div", undefined, "line"), key = el("i"), strong = el("b", value);
+      if (color) { key.style.background = color; line.append(key); }
+      strong.style.color = "var(--ink)"; line.append(strong, " " + name); t.append(line);
+    }
+    t.style.display = "block";
+    t.style.left = Math.max(8, Math.min(x + 14, innerWidth - t.offsetWidth - 8)) + "px";
+    t.style.top = Math.max(8, y - t.offsetHeight - 12) + "px";
+  };
+  target.addEventListener("pointermove", e => show(e.clientX, e.clientY));
+  target.addEventListener("focus", () => { const r = target.getBoundingClientRect(); show(r.left + r.width / 2, r.top + 20); });
+  for (const end of ["pointerleave", "blur"]) target.addEventListener(end, () => $("tip").style.display = "none");
+}
+
+function niceTop(most) {
+  if (most <= 4) return 4;
+  const step = 10 ** Math.floor(Math.log10(most / 4));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * step * 4 >= most && Number.isInteger(m * step)) return m * step * 4;
+  return Math.ceil(most / 4) * 4;
+}
+
+// Columns for the days. Each series stands on the one before.
+function columns(place, list, series) {
+  const W = 520, H = 210, L = 44, B = 24, T = 14, wide = (W - L) / list.length, thick = Math.min(24, wide * 0.66);
+  const top = niceTop(Math.max(...list.map(d => series.reduce((s, q) => s + (d[q.field] || 0), 0))));
+  const y = v => T + (H - T - B) * (1 - v / top), pic = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map(s => s.name).join(" and ") + " for each day" });
+  for (let i = 0; i <= 4; i++) {
+    const v = top / 4 * i;
+    pic.append(svg("line", { x1: L, x2: W, y1: y(v), y2: y(v), stroke: "var(--grid)" }));
+    const t = svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); t.textContent = v >= 10000 ? v / 1000 + "K" : num(v); pic.append(t);
+  }
+  const every = Math.ceil(list.length / 7);
+  list.forEach((d, i) => {
+    const x = L + wide * (i + 0.5), g = svg("g", { class: "col", tabindex: 0 });
+    let sum = 0;
+    const shown = series.filter(s => d[s.field] > 0);
+    shown.forEach((s, n) => {
+      const a = y(sum), b = y(sum += d[s.field]), last = n === shown.length - 1, h = Math.max(1, a - b - (n ? 2 : 0)), r = last ? Math.min(4, h, thick / 2) : 0, l = x - thick / 2;
+      g.append(svg("path", { class: "mark", fill: s.color, d: `M${l} ${b + h}V${b + r}q0 ${-r} ${r} ${-r}h${thick - 2 * r}q${r} 0 ${r} ${r}V${b + h}Z` }));
+    });
+    g.append(svg("rect", { class: "hit", x: x - wide / 2, y: T, width: wide, height: H - T - B }));
+    tip(g, shortDay(d.day), series.map(s => [num(d[s.field] || 0), s.name, series.length > 1 && s.color]));
+    pic.append(g);
+    if ((list.length - 1 - i) % every === 0) { const t = svg("text", { x: Math.min(x, W - 18), y: H - 5, "text-anchor": "middle" }); t.textContent = shortDay(d.day); pic.append(t); }
+  });
+  $(place).replaceChildren(pic);
+}
+
+function bars(place, rows, empty = "Nothing counted yet") {
+  const most = Math.max(...rows.map(r => r.value), 0), box = $(place);
+  if (!most) return box.replaceChildren(el("p", empty, "empty"));
+  box.replaceChildren(...rows.map(r => {
+    const row = el("div", undefined, "row"), track = el("div", undefined, "track"), fill = el("div", undefined, "fill");
+    row.tabIndex = 0;
+    if (r.value > 0) { fill.style.width = r.value / most * 100 + "%"; track.append(fill); }
+    row.append(el("span", r.name), track, el("span", num(r.value), "val"));
+    tip(row, r.name, r.more || [[num(r.value), "players"]]);
+    return row;
+  }));
+}
+
+function table(place, head, rows, main = -1) {
+  const t = el("table"), h = el("tr");
+  head.forEach(name => h.append(el("th", name)));
+  const top = el("thead"), body = el("tbody"); top.append(h);
+  for (const row of rows) { const line = el("tr"); row.forEach((cell, i) => line.append(el("td", typeof cell === "number" ? num(cell) : cell, i === main ? "main" : ""))); body.append(line); }
+  t.append(top, body); $(place).replaceChildren(t);
+}
+
+function draw() {
+  const list = [];
+  for (let i = days - 1; i >= 0; i--) { const day = dayName(i); list.push({ ...(data.days[day] || {}), day }); }
+  const sum = field => list.reduce((s, d) => s + (d[field] || 0), 0), total = field => Math.max(0, data.total[field] || 0);
+  const each = days > 1 ? sum("active") / days : sum("active"), bot = sum("bot"), duo = sum("duo");
+
+  $("tiles").replaceChildren(...[
+    ["Players in total", num(data.ids), "All IDs ever made"],
+    ["Online now", num(data.online), "Seen in the last 10 minutes"],
+    [days > 1 ? "Players per day" : "Players today", num(each), days > 1 ? "Average" : "Opened the game"],
+    ["New players", num(sum("fresh")), "First time in the game"],
+    ["Matches", num(bot + duo), num(bot) + " against bots"],
+    ["Multiplayer matches", num(duo), num(days > 1 ? sum("duo_players") / days : sum("duo_players")) + (days > 1 ? " players per day" : " players today")]
+  ].map(([name, value, line]) => { const t = el("div", undefined, "tile"); t.append(el("div", name, "name"), el("div", value, "num"), el("div", line, "soft")); return t; }));
+
+  columns("players", list, [{ field: "active", name: "players", color: "var(--red)" }]);
+  columns("matches", list, [{ field: "bot", name: "against bots", color: "var(--red)" }, { field: "duo", name: "multiplayer", color: "var(--blue)" }]);
+
+  table("ads", ["Ad place", "Clicks", "Watched", "Closed early", "No ad ready", "Tapped the ad"],
+    ADS.map((name, i) => [name, ...["ask", "seen", "early", "none", "tap"].map(k => sum(`ad_${i}_${k}`))]), 1);
+
+  bars("maps", MAPS.map((name, i) => { const d = sum(`map_${i}_d`), n = sum(`map_${i}_n`); return { name, value: d + n, more: [[num(d + n), "matches"], [num(d), "by day"], [num(n), "by night"]] }; }).sort((a, b) => b.value - a.value));
+  // Both players of a multiplayer match can leave it, so that number is of players and not of matches.
+  const left = sum("bot_left");
+  table("ends", ["", "Count"], [["Bot matches finished", Math.max(0, bot - left)], ["Bot matches left", left], ["Bot matches left, share", percent(left, bot)], ["Players who left a multiplayer match", sum("duo_left")], ["Minutes played per match", bot + duo ? (sum("secs") / 60 / (bot + duo * 2)).toFixed(1) : "-"]]);
+
+  const gun = GUNS.map((name, i) => ({ name, m: sum(`gun_${i}_m`), k: sum(`gun_${i}_k`), b: sum(`gun_${i}_b`) }));
+  $("gunLine").textContent = { m: "Top 10 by matches they were taken into", k: "Top 10 by kills", b: "Top 10 by how often they were bought" }[gunKind];
+  bars("guns", gun.map(g => ({ name: g.name, value: g[gunKind], more: [[num(g.m), "matches"], [num(g.k), "kills"], [num(g.b), "bought"]] })).filter(g => g.value).sort((a, b) => b.value - a.value).slice(0, 10));
+  table("gunTable", ["Gun", "Matches", "Kills", "Bought"], [...gun].sort((a, b) => b.m - a.m).map(g => [g.name, g.m, g.k, g.b]));
+  bars("characters", CHARACTERS.map((name, i) => ({ name, value: sum(`char_${i}_m`), more: [[num(sum(`char_${i}_m`)), "matches"]] })).sort((a, b) => b.value - a.value));
+  bars("ranks", RANKS.map((name, i) => ({ name, value: total("rank_" + i) })));
+  bars("levels", LEVELS.map((name, i) => ({ name, value: total("level_" + i) })));
+  table("dayTable", ["Day", "Players", "New", "Game opened", "Bot matches", "Multiplayer matches", "Multiplayer players", "Ad clicks"],
+    [...list].reverse().map(d => [shortDay(d.day), d.active || 0, d.fresh || 0, d.opens || 0, d.bot || 0, d.duo || 0, d.duo_players || 0, ADS.reduce((s, _, i) => s + (d[`ad_${i}_ask`] || 0), 0)]));
+
+  for (const b of $("range").children) b.setAttribute("aria-pressed", +b.dataset.days === days);
+  for (const b of $("gunKind").children) b.setAttribute("aria-pressed", b.dataset.kind === gunKind);
+}
+
+// ---------- Numbers ----------
+
+async function refresh() {
+  $("body").classList.add("busy"); $("refresh").disabled = true;
+  try {
+    data = await load();
+    if (!DEMO) $("note").hidden = true;
+    $("when").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ". Phones send their numbers every few minutes.";
+    draw();
+  } catch (error) {
+    console.error(error);
+    $("note").hidden = false;
+    $("note").textContent = error.code === "permission-denied"
+      ? "Firebase did not open the reports for this account. Either the new rules are not published yet, or the email in the rules is a different one."
+      : "The numbers could not be read. Check the internet and press Refresh. (" + (error.code || error.message) + ")";
+  }
+  $("body").classList.remove("busy"); $("refresh").disabled = false;
+}
+
+function sample() {
+  let s = 7; const rnd = (a, b) => { s = (s * 16807) % 2147483647; return Math.round(a + (b - a) * s / 2147483647); };
+  const out = { ids: 1284, online: 17, days: {}, total: { rank_0: 612, rank_1: 341, rank_2: 198, rank_3: 90, rank_4: 31, rank_5: 12, level_0: 640, level_1: 402, level_2: 181, level_3: 61 } };
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(60, 110) + (30 - i) * 4, bot = a * rnd(3, 5), duo = rnd(20, 60) + (30 - i), d = out.days[dayName(i)] = { active: a, fresh: rnd(12, 45), opens: a * 2, bot, duo, duo_players: rnd(20, 50), bot_left: Math.round(bot / rnd(6, 11)), duo_left: rnd(2, 9), secs: (bot + 2 * duo) * 170 };
+    const all = bot + duo; d.map_0_n = Math.round(all * .42); d.map_0_d = Math.round(all * .13); d.map_2_d = Math.round(all * .3); d.map_2_n = Math.round(all * .07); d.map_1_d = all - d.map_0_n - d.map_0_d - d.map_2_d - d.map_2_n;
+    GUNS.forEach((_, g) => { const w = g < 6 ? 90 : rnd(1, 22); d[`gun_${g}_m`] = rnd(w / 2, w); d[`gun_${g}_k`] = d[`gun_${g}_m`] * rnd(2, 5); if (g > 5) d[`gun_${g}_b`] = rnd(0, 3); });
+    CHARACTERS.forEach((_, c) => d[`char_${c}_m`] = rnd(5, c ? 50 : 160));
+    ADS.forEach((_, p) => { const ask = rnd(10, 70 - p * 10), none = rnd(0, 4), early = p === 3 ? 0 : rnd(0, 5); Object.assign(d, { [`ad_${p}_ask`]: ask, [`ad_${p}_none`]: none, [`ad_${p}_early`]: early, [`ad_${p}_seen`]: ask - none - early, [`ad_${p}_tap`]: rnd(0, 5) }); });
+  }
+  return out;
+}
+
+const gate = text => { $("app").hidden = true; $("gate").hidden = false; if (text) $("gateText").textContent = text; };
+const open = name => { $("gate").hidden = true; $("app").hidden = false; $("who").textContent = name; return refresh(); };
+
+$("range").onclick = e => { if (e.target.dataset.days) { days = +e.target.dataset.days; if (data) draw(); } };
+$("gunKind").onclick = e => { if (e.target.dataset.kind) { gunKind = e.target.dataset.kind; if (data) draw(); } };
+$("refresh").onclick = refresh;
+
+if (DEMO) {
+  $("note").hidden = false; $("note").textContent = "These are made-up sample numbers to show the page. They are not from the game.";
+  $("signOut").hidden = true; load = async () => sample(); open("Sample");
+} else start().catch(error => { console.error(error); gate("Firebase could not be loaded. Check the internet and open the page again."); });
+
+async function start() {
+  const [app, auth, store] = await Promise.all(["app", "auth", "firestore"].map(name => import(SDK + "firebase-" + name + ".js")));
+  const home = app.initializeApp(FIREBASE), me = auth.getAuth(home), db = store.getFirestore(home);
+  load = async () => {
+    const players = store.collection(db, "players"), reports = store.collection(db, "reports");
+    const [dayDocs, total, ids, online] = await Promise.all([
+      store.getDocs(store.query(reports, store.where(store.documentId(), ">=", dayName(29)), store.where(store.documentId(), "<=", dayName(0)))),
+      store.getDoc(store.doc(reports, "total")),
+      store.getCountFromServer(players),
+      store.getCountFromServer(store.query(players, store.where("seen", ">=", Math.floor(Date.now() / 1000) - 600)))]);
+    const out = { days: {}, total: total.data() || {}, ids: ids.data().count, online: online.data().count };
+    dayDocs.forEach(d => out.days[d.id] = d.data());
+    return out;
+  };
+  $("signIn").onclick = async () => {
+    try { await auth.signInWithPopup(me, new auth.GoogleAuthProvider()); }
+    catch (error) {
+      console.error(error);
+      const say = { "auth/unauthorized-domain": "This website is not in the list of authorized domains in Firebase yet.", "auth/operation-not-allowed": "Google sign-in is not turned on in Firebase yet.", "auth/configuration-not-found": "Google sign-in is not turned on in Firebase yet.", "auth/popup-blocked": "The browser blocked the sign-in window. Allow pop-ups for this site.", "auth/popup-closed-by-user": "The sign-in window was closed. Try again." };
+      gate(say[error.code] || "Sign-in did not work. (" + error.code + ")");
+    }
+  };
+  $("signOut").onclick = () => auth.signOut(me);
+  auth.onAuthStateChanged(me, user => { data = null; user ? open(user.email) : gate(); });
+}
+</script>
+</body>
+</html>
